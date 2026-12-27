@@ -1,0 +1,8 @@
+{% extends "account/email/base_message.txt" %}
+{% block content %}Enter this code to finish signing in:
+
+{{ code }}
+
+It expires in 5 minutes and works only in the browser where you started.
+
+If you did not just sign in, someone else knows your password. Reset it as soon as you can.{% endblock content %}

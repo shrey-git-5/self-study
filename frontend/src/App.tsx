@@ -1,0 +1,60 @@
+import { Navigate, Route, Routes } from "react-router";
+
+import type { PendingStep } from "./api/auth";
+import { useSession } from "./auth/session";
+import { Account } from "./pages/Account";
+import { EnterCode } from "./pages/EnterCode";
+import { ForgotPassword } from "./pages/ForgotPassword";
+import { GoogleCallback } from "./pages/GoogleCallback";
+import { ResetPassword } from "./pages/ResetPassword";
+import { SignIn } from "./pages/SignIn";
+import { SignUp } from "./pages/SignUp";
+
+const CODE_STEPS: Partial<Record<PendingStep, string>> = {
+  login_by_code: "/sign-in/code",
+  verify_email: "/verify-email",
+};
+
+/**
+ * Which pages exist depends on how far sign-in has got. This is navigation only: the
+ * server refuses every protected request until all steps are complete.
+ */
+export function App() {
+  const { user, pending } = useSession();
+  const reset = <Route path="/reset-password" element={<ResetPassword />} />;
+
+  if (user) {
+    return (
+      <Routes>
+        {reset}
+        <Route path="/account" element={<Account user={user} />} />
+        <Route path="*" element={<Navigate to="/account" replace />} />
+      </Routes>
+    );
+  }
+
+  const codePath = pending && CODE_STEPS[pending];
+  if (codePath) {
+    return (
+      <Routes>
+        {reset}
+        <Route
+          path={codePath}
+          element={<EnterCode step={pending === "verify_email" ? "verify_email" : "login_by_code"} />}
+        />
+        <Route path="*" element={<Navigate to={codePath} replace />} />
+      </Routes>
+    );
+  }
+
+  return (
+    <Routes>
+      {reset}
+      <Route path="/sign-in" element={<SignIn />} />
+      <Route path="/sign-up" element={<SignUp />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/auth/callback" element={<GoogleCallback />} />
+      <Route path="*" element={<Navigate to="/sign-in" replace />} />
+    </Routes>
+  );
+}

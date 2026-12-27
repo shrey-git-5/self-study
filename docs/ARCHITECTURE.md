@@ -1,0 +1,127 @@
+# Architecture
+
+Status: the parts marked *built* exist. The rest is proposed.
+
+## Overview
+
+A modular monolith: one Django project, one database, and one worker process running the same code.
+
+```mermaid
+flowchart LR
+    B[Browser: React client] -->|one origin| P[Vite proxy in development]
+    P --> D[Django and DRF]
+    D --> PG[(PostgreSQL)]
+    D --> R[(Redis)]
+    R --> W[Celery worker]
+    W --> PG
+    W --> Y[YouTube Data API]
+    W --> G[Gemini API]
+    D --> M[Mailpit or SMTP]
+    B -->|embedded player| YT[YouTube]
+```
+
+All rules, credentials and external calls are in Python. The browser talks to Django and to
+YouTube's own player, and to nothing else. Every published port is bound to 127.0.0.1.
+
+## Django applications
+
+| Application | Responsibility | State |
+| --- | --- | --- |
+| `accounts` | User, django-allauth customisation | Built |
+| `security` | Authentication log and clean-up | Built |
+| `learning` | Defaults, goals, paths, modules, lessons, progress, schedule, recommendations | Phase 3 |
+| `videos` | YouTube client, resources, search cache, search quota | Phase 3 |
+| `ai` | Provider interface, jobs, usage, limits | Phase 3 |
+| `study` | Video outlines, notes, flashcards, exercises, tutor | Phase 4 |
+| `assessments` | Quizzes, attempts, results by concept | Phase 4 |
+
+The brief lists more domains than this. Preferences, paths, lessons and progress change together
+and reference each other in most queries, so separate applications would only add imports in both
+directions. An application is created when its first model is.
+
+Dependencies point one way: `study` and `assessments` use `learning`, `videos` and `ai`; `learning`
+uses `videos` and `ai`; those two know nothing of the others.
+
+## Generating with AI
+
+1. The API validates the request, checks limits and creates a `GenerationJob` in one transaction.
+   It answers `202` with the job. A second identical request returns the job already running.
+2. After the transaction commits, Celery receives the job's identifier only.
+3. The worker calls the provider with a timeout and a JSON schema.
+4. A Pydantic model validates the reply, then domain rules are applied: dependencies point backwards,
+   one answer is correct, timestamps lie within the video, video IDs come from the list supplied.
+5. Results, usage and job status are saved in one transaction.
+6. The client polls the job. A few seconds' delay does not justify a WebSocket server.
+
+An invalid reply is retried once, with the validation errors. Network errors and rate limits are
+retried up to three times with increasing delays. Jobs running for more than 15 minutes are marked
+failed by a scheduled task, so a crashed worker cannot leave one pending for ever.
+
+### Provider interface
+
+```python
+class AIProvider(Protocol):
+    def generate[T: BaseModel](self, request: GenerationRequest, schema: type[T]) -> Generated[T]: ...
+```
+
+One method, and one implementation, using the `google-genai` SDK. Tests use a second implementation
+that replays recorded replies. The model for each kind of task is a setting.
+
+### Limits
+
+Three independent limits are checked before a job starts: jobs per learner per day, a daily
+spending limit for the installation, and videos up to a maximum length. The estimated cost is
+reserved while the spending row is locked, then replaced by the actual cost, so parallel jobs cannot
+together exceed the limit.
+
+## Finding videos
+
+1. Opening a module for the first time starts one search. The AI writes the query when it generates
+   the path.
+2. `search.list` returns up to 50 results; `videos.list` adds duration, language and whether
+   embedding is allowed. Unsuitable results are removed by fixed rules.
+3. The AI assigns results to lessons by ID and gives a reason. Unknown IDs are discarded.
+4. Without AI, results are listed in YouTube's order and the reason is omitted.
+
+The daily search quota is counted in PostgreSQL and resets at midnight Pacific time, as YouTube's
+does. Identical searches reuse saved results for 14 days. YouTube metadata is refreshed or deleted
+within 30 days, as its policy requires. The Explore page gives each learner 10 searches a day.
+
+## Player
+
+- The official IFrame API, on `youtube-nocookie.com`, at least 480 by 270 pixels where the screen
+  allows. Nothing is drawn over it.
+- YouTube refuses to play when the page hides its address. The client must send
+  `Referrer-Policy: strict-origin-when-cross-origin`. The backend's stricter `same-origin` stays, as
+  it does not serve the page.
+- The client reports position every 15 seconds while playing. The server caps what each report can
+  add to the elapsed time. Study time is still the browser's word, so nothing of value depends on it.
+
+"Distraction-free" has a limit: the player's own title, links and end-of-video suggestions cannot be
+removed.
+
+## Main decisions
+
+| Decision | Alternative | Why |
+| --- | --- | --- |
+| Server sessions in cookies | JWT | Can be revoked, and scripts cannot read them |
+| Rules for schedule, dependencies, progress and next step | Ask the AI | Free, repeatable and testable |
+| One outline per video, shared by all learners | One analysis per learner and tool | Cost. It holds nothing about a learner |
+| AI chooses among real search results | AI suggests videos | Models invent links |
+| Polling | WebSockets or server-sent events | No extra infrastructure |
+| JSON columns for note sections, tables for questions | Everything in tables | Notes are read whole; questions are scored and counted |
+
+## Software and accounts
+
+Checked on the owner's Mac on 27 December 2026: Apple silicon, macOS 27.0.1, 16 GB of memory, 78 GB
+free. Git, Make, Homebrew, Python 3.14 and the Xcode command line tools are present. No Docker,
+Node.js or uv was found, and nothing was listening on the ports this project uses.
+
+| Needed | Purpose | Cost |
+| --- | --- | --- |
+| Docker Desktop or OrbStack | PostgreSQL, Redis, Mailpit | Free for personal use |
+| Node.js 22.22 or newer | Builds the client; not used by the backend | Free |
+| uv | Python packages, and Python 3.13 itself | Free |
+| Google OAuth client | Google sign-in | Free |
+| YouTube Data API key | Finding videos, from Phase 3 | Free, within the quota |
+| Gemini API key | Paths from Phase 3, study tools from Phase 4 | Free tier, or paid by use |
