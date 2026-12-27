@@ -4,6 +4,7 @@ from learning import views
 
 urlpatterns = [
     path("account/defaults/", views.LearnerDefaultsView.as_view(), name="learner-defaults"),
+    path("account/onboarding/", views.LearnerProfileView.as_view(), name="onboarding"),
     path("goals/", views.GoalListView.as_view(), name="goals"),
     path("goals/<int:pk>/", views.GoalView.as_view(), name="goal"),
     path("goals/<int:pk>/paths/", views.GoalPathView.as_view(), name="goal-paths"),

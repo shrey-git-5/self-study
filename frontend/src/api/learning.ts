@@ -1,14 +1,14 @@
 import type { Page } from "./auth";
 import { isoDate } from "../learning/format";
+import type { Area, Topic } from "../learning/subjects";
 import { request } from "./client";
 
 const BASE = "/api/v1";
 
 export const LEVELS = {
   new: "New to it",
-  basic: "Know the basics",
-  intermediate: "Use it with some confidence",
-  advanced: "Experienced",
+  some: "Some knowledge",
+  confident: "Confident, need practice",
 };
 export const STYLES = {
   practical: "Mostly practice",
@@ -41,15 +41,31 @@ export const LESSON_KINDS = {
 };
 
 export interface Preferences {
-  daily_minutes: number;
+  /** Null when the learner keeps their time flexible. */
+  daily_minutes: number | null;
   language: keyof typeof LANGUAGES;
   style: keyof typeof STYLES;
 }
 
+export type Purpose = "understand" | "exam" | "assignment" | "skill" | "interest" | "other";
+
+export interface LearnerProfile {
+  stage: "" | "student" | "graduate" | "professional" | "independent" | "other";
+  background: string;
+  /** Chosen but not planned yet, first one first. */
+  topics: Topic[];
+  purpose: Purpose | "";
+  details: string;
+  step: number;
+  status: "open" | "skipped" | "finished";
+}
+
 export interface NewGoal extends Preferences {
   statement: string;
+  area: Area;
   level: keyof typeof LEVELS;
-  outcome: string;
+  purpose: Purpose;
+  details: string;
   target_date: string | null;
 }
 
@@ -135,9 +151,14 @@ export function today(): string {
 }
 
 export const getDefaults = () => get<Preferences>("/account/defaults/");
+export const getProfile = () => get<LearnerProfile>("/account/onboarding/");
+export const updateProfile = (changes: Partial<LearnerProfile>) =>
+  send<LearnerProfile>("PATCH", "/account/onboarding/", changes);
 export const listGoals = (page: number) => get<Page<Goal>>(`/goals/?page=${page}`);
 export const getGoal = (id: number) => get<Goal>(`/goals/${id}/`);
 export const createGoal = (goal: NewGoal) => send<Goal>("POST", "/goals/", goal);
+export const setPace = (goalId: number, minutes: number | null) =>
+  send<null>("PATCH", `/goals/${goalId}/`, { daily_minutes: minutes });
 export const deleteGoal = (id: number) => send<null>("DELETE", `/goals/${id}/`);
 export const generatePath = (goalId: number, changeRequest = "") =>
   send<Job>("POST", `/goals/${goalId}/paths/`, { change_request: changeRequest });

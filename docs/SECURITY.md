@@ -89,6 +89,13 @@ anonymous, so the rule does not depend on the client.
 `accounts/auth_urls.py` and `accounts/views.py` import allauth's view classes and `ratelimit`
 module. Run the authentication tests when upgrading it.
 
+### Age confirmation
+
+Self Study is for people aged 18 and over. The registration form requires the confirmation, and
+people who come through Google, or whose account is older than the rule, are asked before anything
+else. `accounts.permissions.IsAdult` is the default for the whole API, so a new endpoint is closed
+until someone opens it on purpose, and a test lists the three that are open.
+
 ### Rate limits
 
 Counters are in Redis and shared by all processes. allauth's own defaults apply to anything not
@@ -128,6 +135,9 @@ but not change it.
 
 ## Known gaps
 
+- The age confirmation is only the person's word. Someone under 18 can tick the box.
+- Someone who signs in with Google and does not confirm keeps an account with a name and address.
+  People cannot delete their own account yet.
 - Anyone who controls the mailbox can reset the password and read the code. Authenticator apps or
   passkeys would be stronger.
 - While a sign-in is pending, allauth keeps the code readable in the session row. Someone who can

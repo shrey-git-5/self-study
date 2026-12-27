@@ -40,7 +40,11 @@ def test_sign_in_activity_is_recorded(client: Client, make_user: Callable[..., U
 
 
 def test_registration_is_recorded(client: Client) -> None:
-    post(client, "signup", {"name": "Asha", "email": "new@example.com", "password": PASSWORD})
+    post(
+        client,
+        "signup",
+        {"name": "Asha", "email": "new@example.com", "password": PASSWORD, "is_adult": True},
+    )
     post(client, "email/verify", {"key": latest_code()})
     assert kinds(User.objects.get()) == [Kind.SIGNED_UP, Kind.EMAIL_VERIFIED, Kind.SIGNED_IN]
 

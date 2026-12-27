@@ -20,7 +20,7 @@ of it, and nothing about who asked.
 
 | Table | Main columns | Rules |
 | --- | --- | --- |
-| `accounts_user` | name, email, password | Email unique regardless of case |
+| `accounts_user` | name, email, password, adult_confirmed_at | Email unique regardless of case. The time the person said they are 18 or older; no date of birth is held |
 | allauth tables | email addresses, Google accounts, sessions | Library-defined |
 | `security_event` | user, kind, ip_address, user_agent, created_at | Index on user and time. Kept 180 days. Survives deletion of the user, without the link |
 
@@ -28,6 +28,7 @@ of it, and nothing about who asked.
 
 ```mermaid
 erDiagram
+    USER ||--o| LEARNER_PROFILE : has
     USER ||--o| LEARNER_DEFAULTS : has
     USER ||--o{ GOAL : sets
     GOAL ||--o{ PATH : "is planned as"
@@ -42,8 +43,9 @@ erDiagram
 
 | Table | Main columns | Rules |
 | --- | --- | --- |
-| `LearnerDefaults` | user, daily_minutes, language, style | One per user. Minutes from 10 to 720. Updated by each new goal |
-| `Goal` | user, statement, level, outcome, daily_minutes, language, style, target_date | A snapshot, so changing the defaults does not alter old goals |
+| `LearnerProfile` | user, stage, background, topics, purpose, details, step, status | One per user. The first-time questions, saved after each step. `background` is a course, a role or the learner's own words. `topics` is JSON, at most 10, each a name and an area, and holds what has no goal yet. Status is open, skipped or finished |
+| `LearnerDefaults` | user, daily_minutes, language, style | One per user. Minutes from 10 to 720, or null for flexible. Updated by each new goal |
+| `Goal` | user, statement, area, level, purpose, details, daily_minutes, language, style, target_date | A snapshot, so changing the defaults does not alter old goals. Only `daily_minutes` can change afterwards. Flexible goals have no schedule |
 | `Path` | user, goal, title, overview, prerequisites, objectives, status, job | Status is draft, active or archived. At most one draft and one active path per goal (partial unique indexes) |
 | `Module` | user, path, position, title, summary, objectives, requires | Position unique in the path, checked at commit so that reordering works |
 | `Lesson` | user, module, position, title, kind, description, estimated_minutes, video_query | Kind is lesson, practice, project or assessment. Position unique in the module |
@@ -104,6 +106,7 @@ be lost.
 
 ## Transactions
 
+- Creating a goal also finishes the first-time questions and takes its topic off the saved list.
 - Accepting a draft path archives the current one in the same transaction.
 - Submitting an attempt locks it, scores it and saves the result together. A second submission gets
   the first result.

@@ -18,12 +18,14 @@ from rest_framework.serializers import BaseSerializer
 from ai.jobs import fail_stale_jobs
 from ai.serializers import GenerationJobSerializer
 from learning import paths
-from learning.models import Goal, LearnerDefaults, Lesson, Module, Path
+from learning.models import Goal, LearnerDefaults, LearnerProfile, Lesson, Module, Path
 from learning.schedule import build_schedule
 from learning.serializers import (
     ChangeRequestSerializer,
+    GoalPaceSerializer,
     GoalSerializer,
     LearnerDefaultsSerializer,
+    LearnerProfileSerializer,
     LessonSerializer,
     ModuleSerializer,
     OrderSerializer,
@@ -70,6 +72,22 @@ class LearnerDefaultsView(RetrieveUpdateAPIView[LearnerDefaults]):
         )
 
 
+class LearnerProfileView(RetrieveUpdateAPIView[LearnerProfile]):
+    """The first-time questions, saved after each step, and the learner's saved topics."""
+
+    serializer_class = LearnerProfileSerializer
+    http_method_names = ("get", "patch", "head", "options")
+
+    def get_object(self) -> LearnerProfile:
+        assert self.request.user.is_authenticated  # noqa: S101  guaranteed by the default permission
+        user_id = self.request.user.pk
+        if self.request.method == "PATCH":
+            return LearnerProfile.objects.get_or_create(user_id=user_id)[0]
+        return LearnerProfile.objects.filter(user=user_id).first() or LearnerProfile(
+            user_id=user_id
+        )
+
+
 class _GoalMixin(GenericAPIView[Goal]):
     serializer_class = GoalSerializer
     queryset = Goal.objects.none()
@@ -93,6 +111,13 @@ class GoalListView(_GoalMixin, ListCreateAPIView[Goal]):
 
 class GoalView(_GoalMixin, RetrieveDestroyAPIView[Goal]):
     """Deleting a goal also deletes its paths."""
+
+    @extend_schema(request=GoalPaceSerializer, responses=GoalPaceSerializer)
+    def patch(self, request: Request, pk: int) -> Response:
+        body = GoalPaceSerializer(self.get_object(), data=request.data)
+        body.is_valid(raise_exception=True)
+        body.save()
+        return Response(body.data)
 
 
 class GoalPathView(GenericAPIView[Goal]):

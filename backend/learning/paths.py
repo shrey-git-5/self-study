@@ -13,7 +13,7 @@ from ai.jobs import GenerationFailed, completing, generate, start_job
 from ai.models import GenerationJob
 from ai.provider import AIProvider, GenerationRequest
 from learning import tasks
-from learning.models import Goal, Lesson, Module, Path
+from learning.models import Goal, LearnerProfile, Lesson, Module, Path
 from learning.plans import PathPlan, PlanReply, check_plan, path_request
 
 MAX_MODULES = 30
@@ -22,10 +22,11 @@ MAX_LESSONS_PER_MODULE = 40
 
 def request_for(goal: Goal, change_request: str) -> GenerationRequest:
     available = None
-    if goal.target_date:
+    if goal.target_date and goal.daily_minutes:
         days = (goal.target_date - timezone.now().astimezone(UTC).date()).days + 1
         available = max(days, 1) * goal.daily_minutes
-    return path_request(goal, change_request, available)
+    profile = LearnerProfile.objects.filter(user=goal.user_id).first()
+    return path_request(goal, profile, change_request, available)
 
 
 def start_generation(goal: Goal, change_request: str) -> GenerationJob:

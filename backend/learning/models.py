@@ -10,6 +10,8 @@ from ai.models import GenerationJob
 MIN_DAILY_MINUTES = 10
 MAX_DAILY_MINUTES = 720
 MAX_LESSON_MINUTES = 600
+ONBOARDING_STEPS = 4
+MAX_SAVED_TOPICS = 10
 
 
 class Language(models.TextChoices):
@@ -40,8 +42,11 @@ class Style(models.TextChoices):
 class StudyPreferences(models.Model):
     """Shared by a learner's defaults and by each goal's own copy."""
 
+    # Null means flexible: no fixed time, so no finish date either.
     daily_minutes = models.PositiveSmallIntegerField(
-        default=45,
+        null=True,
+        blank=True,
+        default=30,
         validators=[MinValueValidator(MIN_DAILY_MINUTES), MaxValueValidator(MAX_DAILY_MINUTES)],
     )
     language = models.CharField(max_length=8, choices=Language, default=Language.ENGLISH)
@@ -62,19 +67,75 @@ class LearnerDefaults(StudyPreferences):
         return f"Defaults of user {self.user_id}"
 
 
+class Purpose(models.TextChoices):
+    UNDERSTAND = "understand", "Understand a subject"
+    EXAM = "exam", "Prepare for an exam"
+    ASSIGNMENT = "assignment", "Complete an assignment"
+    SKILL = "skill", "Develop a professional skill"
+    INTEREST = "interest", "Explore a personal interest"
+    OTHER = "other", "Other"
+
+
+class LearnerProfile(models.Model):
+    """What a learner says about themselves, and how far the first-time questions have got."""
+
+    class Stage(models.TextChoices):
+        STUDENT = "student", "College or university student"
+        GRADUATE = "graduate", "Recent graduate"
+        PROFESSIONAL = "professional", "Working professional"
+        INDEPENDENT = "independent", "Independent learner"
+        OTHER = "other", "Other"
+
+    class Status(models.TextChoices):
+        OPEN = "open", "Open"
+        SKIPPED = "skipped", "Skipped"
+        FINISHED = "finished", "Finished"
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="learner_profile"
+    )
+    stage = models.CharField(max_length=16, choices=Stage, blank=True)
+    # A course, a role, or the learner's own words when the stage is Other.
+    background = models.CharField(max_length=150, blank=True)
+    # Topics chosen but not planned yet, first one first.
+    topics = models.JSONField(default=list)
+    # Answers for the first topic, kept until its goal is created.
+    purpose = models.CharField(max_length=16, choices=Purpose, blank=True)
+    details = models.CharField(max_length=1000, blank=True)
+    step = models.PositiveSmallIntegerField(
+        default=1, validators=[MinValueValidator(1), MaxValueValidator(ONBOARDING_STEPS)]
+    )
+    status = models.CharField(max_length=16, choices=Status, default=Status.OPEN)
+
+    def __str__(self) -> str:
+        return f"Profile of user {self.user_id}"
+
+
 class Goal(StudyPreferences):
     class Level(models.TextChoices):
         NEW = "new", "New to it"
-        BASIC = "basic", "Know the basics"
-        INTERMEDIATE = "intermediate", "Use it with some confidence"
-        ADVANCED = "advanced", "Experienced"
+        SOME = "some", "Some knowledge"
+        CONFIDENT = "confident", "Confident, need practice"
+
+    class Area(models.TextChoices):
+        ARTS = "arts", "Arts and humanities"
+        SCIENCE = "science", "Science and mathematics"
+        ENGINEERING = "engineering", "Engineering and technology"
+        DESIGN = "design", "Design and architecture"
+        BUSINESS = "business", "Business and economics"
+        HEALTH = "health", "Health and life sciences"
+        LANGUAGES = "languages", "Languages and communication"
+        OTHER = "other", "Something else"
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="goals"
     )
     statement = models.CharField(max_length=500)
     level = models.CharField(max_length=16, choices=Level)
-    outcome = models.CharField(max_length=300, blank=True)
+    area = models.CharField(max_length=16, choices=Area, default=Area.OTHER)
+    purpose = models.CharField(max_length=16, choices=Purpose, default=Purpose.UNDERSTAND)
+    # The exam, assignment or result the learner has in mind, in their own words.
+    details = models.CharField(max_length=1000, blank=True)
     target_date = models.DateField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 

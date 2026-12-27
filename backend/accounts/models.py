@@ -28,6 +28,8 @@ class User(AbstractUser):
     last_name = None  # type: ignore[assignment]
     name = models.CharField(max_length=150)
     email = models.EmailField("email address", max_length=254)
+    # When the person said they are 18 or older. Only their word: no date of birth is asked for.
+    adult_confirmed_at = models.DateTimeField(null=True, blank=True)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS: ClassVar[list[str]] = []
@@ -45,6 +47,10 @@ class User(AbstractUser):
 
     def __str__(self) -> str:
         return self.email
+
+    @property
+    def is_adult(self) -> bool:
+        return self.adult_confirmed_at is not None
 
     def get_full_name(self) -> str:
         return self.name

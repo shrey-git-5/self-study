@@ -3,6 +3,7 @@ from typing import Any
 from allauth.account.adapter import get_adapter
 from django import forms
 from django.http import HttpRequest
+from django.utils import timezone
 
 from accounts.models import User
 
@@ -15,6 +16,9 @@ class SignupForm(forms.Form):
     """
 
     name = forms.CharField(max_length=User._meta.get_field("name").max_length)
+    is_adult = forms.BooleanField(
+        error_messages={"required": "Self Study is only for people aged 18 and over."}
+    )
 
     def clean(self) -> dict[str, Any]:
         cleaned_data = super().clean() or self.cleaned_data
@@ -30,4 +34,5 @@ class SignupForm(forms.Form):
 
     def signup(self, request: HttpRequest, user: User) -> None:
         user.name = self.cleaned_data["name"]
-        user.save(update_fields=["name"])
+        user.adult_confirmed_at = timezone.now()
+        user.save(update_fields=["name", "adult_confirmed_at"])

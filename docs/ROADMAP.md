@@ -1,5 +1,9 @@
 # Roadmap
 
+The revised design brief of 27 December 2026 adds its own order for the look and the pages: new
+design and onboarding (built), dashboard and Explore, lesson workspace, practice and assistant,
+polish. The phases below still describe the features.
+
 Phases follow the project brief. A phase ends when its exit conditions are met and the owner has
 tried it on their own Mac.
 
@@ -25,7 +29,7 @@ been changed to match the brief.
 Built as one complete route first, then widened:
 
 1. AI provider, jobs, usage and limits. *Built.*
-2. Goal form and path generation, review, editing, new versions and acceptance. *Built.*
+2. First-time questions, goals and path generation, review, editing, new versions and acceptance. *Built.*
 3. Video search for a module, with quota and cache.
 4. Lesson workspace: player, resume, complete.
 5. Explore, dashboard and progress.

@@ -6,10 +6,13 @@ import { register } from "./helpers";
 
 async function createPath(page: Page, statement = "Analyse my spending with Python") {
   await page.goto("/goals/new");
-  await page.getByLabel("What do you want to learn?").fill(statement);
-  await page.getByLabel("Your level now").selectOption("new");
-  await page.getByLabel("Minutes a day").fill("60");
-  await page.getByRole("button", { name: "Create my path" }).click();
+  await page.getByLabel("Subject, topic or qualification").fill(statement);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByText("Understand a subject").click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByText("New to it").click();
+  await page.getByText("60 min a day").click();
+  await page.getByRole("button", { name: "Create my learning path" }).click();
 }
 
 const title = "Python for a first data project";
@@ -54,7 +57,11 @@ test("a goal becomes a path that can be accepted", async ({ page, request }) => 
 
   // The next goal starts with the same preferences.
   await page.getByRole("link", { name: "New path" }).first().click();
-  await expect(page.getByLabel("Minutes a day")).toHaveValue("60");
+  await page.getByLabel("Subject, topic or qualification").fill("Statistics");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByText("Develop a professional skill").click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByLabel("60 min a day")).toBeChecked();
 });
 
 test("a path can be edited", async ({ page, request }) => {
@@ -103,7 +110,7 @@ test("a goal that cannot be taught is explained", async ({ page, request }) => {
   await createPath(page, "nonsense");
   await expect(page.getByRole("alert")).toContainText("Describe a subject or skill to learn.");
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Write a different goal" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Choose a different topic" })).toBeVisible();
 });
 
 test("a goal can be deleted", async ({ page, request }) => {

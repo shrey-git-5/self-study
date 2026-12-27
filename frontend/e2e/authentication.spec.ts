@@ -21,9 +21,9 @@ test("registering requires the emailed code", async ({ page, request }) => {
   await expect(page).toHaveURL(/\/verify-email$/);
 
   await enterCode(page, await readCode(request, email));
-  await expect(page.getByRole("heading", { name: "What do you want to learn?" })).toBeVisible();
+  await expect(page).toHaveURL(/\/welcome$/);
   await page.goto("/account");
-  await expect(page.getByLabel("Name")).toHaveValue("Asha Verma");
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Asha Verma");
   await expect(page.getByText(email)).toBeVisible();
   await expect(page.getByText("Account created")).toBeVisible();
 });

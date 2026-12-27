@@ -7,7 +7,17 @@ from rest_framework import serializers
 
 from ai.models import GenerationJob
 from ai.serializers import GenerationJobSerializer
-from learning.models import Goal, LearnerDefaults, Lesson, Module, Path
+from learning.models import (
+    MAX_SAVED_TOPICS,
+    Goal,
+    LearnerDefaults,
+    LearnerProfile,
+    Lesson,
+    Module,
+    Path,
+    Purpose,
+)
+from learning.onboarding import finish_onboarding
 from learning.paths import broken_dependencies, latest_jobs
 
 
@@ -15,6 +25,50 @@ class LearnerDefaultsSerializer(serializers.ModelSerializer[LearnerDefaults]):
     class Meta:
         model = LearnerDefaults
         fields: ClassVar[list[str]] = ["daily_minutes", "language", "style"]
+
+
+class TopicSerializer(serializers.Serializer[dict[str, str]]):
+    name = serializers.CharField(max_length=200)
+    area = serializers.ChoiceField(choices=Goal.Area.choices, default=Goal.Area.OTHER)
+
+
+class LearnerProfileSerializer(serializers.ModelSerializer[LearnerProfile]):
+    topics = TopicSerializer(many=True, required=False)
+
+    class Meta:
+        model = LearnerProfile
+        fields: ClassVar[list[str]] = [
+            "stage",
+            "background",
+            "topics",
+            "purpose",
+            "details",
+            "step",
+            "status",
+        ]
+
+    def validate_topics(self, topics: list[dict[str, str]]) -> list[dict[str, str]]:
+        if len(topics) > MAX_SAVED_TOPICS:
+            raise serializers.ValidationError(f"Choose at most {MAX_SAVED_TOPICS} topics.")
+        if len({topic["name"].casefold() for topic in topics}) != len(topics):
+            raise serializers.ValidationError("Each topic can be added once.")
+        return topics
+
+    def validate_status(self, value: str) -> str:
+        """Creating a goal finishes the questions. The learner can only skip them."""
+        current = self.instance.status if self.instance else LearnerProfile.Status.OPEN
+        if value not in (current, LearnerProfile.Status.SKIPPED) or (
+            current == LearnerProfile.Status.FINISHED and value != current
+        ):
+            raise serializers.ValidationError("The questions can only be skipped.")
+        return value
+
+    def update(self, instance: LearnerProfile, validated_data: dict[str, Any]) -> LearnerProfile:
+        # The parent refuses nested lists, which here are a JSON column and not other rows.
+        for field, value in validated_data.items():
+            setattr(instance, field, value)
+        instance.save()
+        return instance
 
 
 class ModuleSummarySerializer(serializers.ModelSerializer[Module]):
@@ -43,8 +97,10 @@ class GoalSerializer(serializers.ModelSerializer[Goal]):
         fields: ClassVar[list[str]] = [
             "id",
             "statement",
+            "area",
             "level",
-            "outcome",
+            "purpose",
+            "details",
             "daily_minutes",
             "language",
             "style",
@@ -53,7 +109,6 @@ class GoalSerializer(serializers.ModelSerializer[Goal]):
             "paths",
             "latest_job",
         ]
-        extra_kwargs: ClassVar[dict[str, dict[str, Any]]] = {"statement": {"min_length": 3}}
 
     def get_latest_job(self, goal: Goal) -> dict[str, Any] | None:
         """Lists pass every goal's job in the context, to avoid a query for each."""
@@ -67,6 +122,11 @@ class GoalSerializer(serializers.ModelSerializer[Goal]):
             raise serializers.ValidationError("Choose a date in the future.")
         return value
 
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        if attrs.get("purpose") == Purpose.OTHER and not attrs.get("details"):
+            raise serializers.ValidationError({"details": "Say what you would like to achieve."})
+        return attrs
+
     @transaction.atomic
     def create(self, validated_data: dict[str, Any]) -> Goal:
         goal = super().create(validated_data)
@@ -78,7 +138,17 @@ class GoalSerializer(serializers.ModelSerializer[Goal]):
                 "style": goal.style,
             },
         )
+        finish_onboarding(goal)
         return goal
+
+
+class GoalPaceSerializer(serializers.ModelSerializer[Goal]):
+    """The part of a goal that can change without planning the path again."""
+
+    class Meta:
+        model = Goal
+        fields: ClassVar[list[str]] = ["daily_minutes"]
+        extra_kwargs: ClassVar[dict[str, dict[str, Any]]] = {"daily_minutes": {"required": True}}
 
 
 class ChangeRequestSerializer(serializers.Serializer[dict[str, str]]):

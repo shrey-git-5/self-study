@@ -58,7 +58,7 @@ class TestGoals:
         assert defaults == {"daily_minutes": 90, "language": "hi", "style": "practical"}
 
     def test_reading_defaults_does_not_create_them(self, client: Client) -> None:
-        assert client.get("/api/v1/account/defaults/").json()["daily_minutes"] == 45
+        assert client.get("/api/v1/account/defaults/").json()["daily_minutes"] == 30
         assert not LearnerDefaults.objects.exists()
         assert send(client, "patch", "account/defaults/", {"daily_minutes": 30}).status_code == 200
         assert LearnerDefaults.objects.get().daily_minutes == 30
@@ -68,6 +68,8 @@ class TestGoals:
         [
             ("statement", " "),
             ("statement", "x" * 501),
+            ("details", "x" * 1001),
+            ("area", "magic"),
             ("level", "wizard"),
             ("daily_minutes", 5),
             ("language", "xx"),

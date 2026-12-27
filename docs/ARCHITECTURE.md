@@ -146,6 +146,11 @@ The picture is the owner's artwork, cut into layers so that the ivy and the wate
 the browser's view transitions. Motion is CSS only, and all of it stops when the device asks for
 reduced motion. The picture stays off pages where people read or work.
 
+The first-time questions and New path are the same screens (`questions/Questions.tsx`). First-time
+answers are saved on the server after each step; a later path keeps them in the page until the end.
+The step is in the address, so the browser's Back button works. Subject suggestions are a fixed list
+in `learning/subjects.ts`, and any other topic can be typed.
+
 The public site uses paths we wrote (`landing/examples.ts`) and says that they are examples. It shows
 no learner numbers, reviews or features as available before they exist. When a feature listed under
 "Studying here comes next" is finished, it moves out of that section.

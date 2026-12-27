@@ -15,6 +15,7 @@ import {
   type User,
 } from "../api/auth";
 import { getProfile, getUsage, type Profile, updateProfile, type Usage } from "../api/account";
+import { getProfile as getLearner, type LearnerProfile, updateProfile as updateLearner } from "../api/learning";
 import { useSession } from "../auth/session";
 import { useLoaded } from "../auth/useLoaded";
 import { useSubmit } from "../auth/useSubmit";
@@ -23,6 +24,7 @@ import { Field } from "../components/Field";
 import { useGoogleAvailability } from "../components/GoogleButton";
 import { Notice } from "../components/Notice";
 import { Page as PageLayout } from "../components/Page";
+import { StageQuestion } from "../questions/StageQuestion";
 import { describeBrowser } from "./describeBrowser";
 
 const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -233,6 +235,45 @@ function ProfileSection() {
   );
 }
 
+function LearnerForm({ learner }: { learner: LearnerProfile }) {
+  const [answer, setAnswer] = useState({ stage: learner.stage, background: learner.background });
+  const [saved, setSaved] = useState(false);
+  const saving = useSubmit(async () => {
+    setSaved(false);
+    await updateLearner(answer);
+    setSaved(true);
+  });
+  const fieldError = saving.error?.forField("background");
+  return (
+    <form onSubmit={saving.onSubmit} className="grid gap-5">
+      {saving.error && !fieldError && <Notice tone="error">{saving.error.message}</Notice>}
+      {saved && <Notice tone="info">Saved. New paths will use this.</Notice>}
+      <StageQuestion
+        {...answer}
+        error={fieldError}
+        onChange={(next) => {
+          setAnswer(next);
+          setSaved(false);
+        }}
+      />
+      <div>
+        <Button type="submit" variant="secondary" busy={saving.busy}>
+          Save
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function LearnerSection() {
+  const { data, error } = useLoaded<LearnerProfile>(getLearner);
+  return (
+    <Section title="You as a learner" loading={!data} error={error}>
+      {data && <LearnerForm learner={data} />}
+    </Section>
+  );
+}
+
 function UsageSection() {
   const { data, error } = useLoaded<Usage>(getUsage);
   return (
@@ -259,6 +300,7 @@ export function Account({ user }: { user: User }) {
   return (
     <PageLayout title="Settings" intro={user.email}>
       <ProfileSection />
+      <LearnerSection />
       <SignInMethods user={user} />
       <ActiveSessions />
       <UsageSection />

@@ -14,14 +14,14 @@ The first version runs on one Mac for its owner. It is not a public service.
 
 ## Users
 
-- **Learner.** Has a goal and limited daily time. May be a beginner who cannot judge a syllabus.
+- **Learner.** Aged 18 or over, at college or beyond. Has a goal and limited daily time. May be a beginner who cannot judge a syllabus.
 - **Administrator.** The owner. Reads the security log and usage totals. Cannot see that AI
   output was "good", only what it cost.
 
 ## Main journey
 
 1. Register or sign in.
-2. Describe a goal in a sentence, then confirm level, outcome, time per day, language, target date
+2. Name a topic, then give purpose, level, time per day, language, target date
    and preference for theory or practice.
 3. Review the proposed path. Edit it, regenerate it, or accept it.
 4. Open a module. The application finds suitable videos for its lessons.
@@ -41,12 +41,14 @@ Each requirement has an identifier that tests and pull requests refer to.
 | AC-3 | Codes last 5 minutes, work once, allow 5 attempts per sign-in, and can be resent after 60 seconds |
 | AC-4 | Google sign-in never attaches itself to an existing password account |
 | AC-5 | A person can recover the account, see and end sessions, and see recent security activity |
+| AC-6 | Everyone confirms once that they are 18 or older. Until then no study data is taken and nothing goes to the AI service |
 
 ### Goals and preferences
 
 | ID | Requirement |
 | --- | --- |
-| GO-1 | A learner writes a goal in their own words and gives their level, wanted outcome, daily time, language, style and an optional end date |
+| GO-0 | A new learner is asked four questions, one to a page: stage, topics, purpose, and familiarity with daily time. They can go back, skip, and continue later. The stage can be edited in Settings |
+| GO-1 | A learner names any topic, by typing or from suggestions, and gives a purpose with optional details, their level, a daily time or flexible, language, style and an optional end date |
 | GO-2 | Daily time, language and learning style are remembered as defaults for the next goal |
 | GO-3 | If the target date cannot be met with the stated daily time, the application says so with the arithmetic and offers a later date or a smaller scope |
 

@@ -31,9 +31,15 @@ class Schedule:
 
 
 def build_schedule(
-    lessons: list[Lesson], daily_minutes: int, start: date, target_date: date | None
+    lessons: list[Lesson], daily_minutes: int | None, start: date, target_date: date | None
 ) -> Schedule:
-    """Fill each day in order. A lesson longer than what is left continues the next day."""
+    """Fill each day in order. A lesson longer than what is left continues the next day.
+
+    Without a daily time there are no days to fill, only a total.
+    """
+    total = sum(lesson.estimated_minutes for lesson in lessons)
+    if daily_minutes is None:
+        return Schedule([], total, None, target_date, None)
     days: list[StudyDay] = []
     sessions: list[Session] = []
     free = daily_minutes
@@ -50,7 +56,6 @@ def build_schedule(
     if sessions:
         days.append(StudyDay(start + timedelta(days=len(days)), sessions))
 
-    total = sum(lesson.estimated_minutes for lesson in lessons)
     finishes_on = days[-1].date if days else None
     minutes_needed = None
     if finishes_on and target_date and start <= target_date < finishes_on:

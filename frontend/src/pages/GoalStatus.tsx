@@ -101,7 +101,7 @@ function Status({ id }: { id: number }) {
               </ButtonLink>
             ) : (
               <ButtonLink variant="secondary" to="/goals/new">
-                Write a different goal
+                Choose a different topic
               </ButtonLink>
             )}
           </div>

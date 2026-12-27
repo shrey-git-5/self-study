@@ -3,6 +3,7 @@ from typing import Any
 from allauth.account.adapter import DefaultAccountAdapter
 from allauth.account.models import Login
 from allauth.core import ratelimit
+from allauth.headless.adapter import DefaultHeadlessAdapter
 from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
 from allauth.socialaccount.models import SocialLogin
 from django.contrib.auth.base_user import AbstractBaseUser
@@ -58,3 +59,9 @@ class SocialAccountAdapter(DefaultSocialAccountAdapter):  # type: ignore[misc]
         name = sociallogin.account.extra_data.get("name") or ""
         user.name = name[: User._meta.get_field("name").max_length]
         return user
+
+
+class HeadlessAdapter(DefaultHeadlessAdapter):  # type: ignore[misc]
+    def serialize_user(self, user: User) -> dict[str, Any]:
+        """Tell the website whether to ask for the age confirmation. The API enforces it."""
+        return {**super().serialize_user(user), "is_adult": user.is_adult}

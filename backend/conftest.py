@@ -9,6 +9,7 @@ from django.conf import settings
 from django.core import mail
 from django.core.cache import cache
 from django.test import Client
+from django.utils import timezone
 from pytest_django import Settings
 
 from accounts.models import User
@@ -33,7 +34,9 @@ def isolated_cache(settings: Settings) -> Iterator[None]:
 @pytest.fixture
 def make_user(db: None) -> Callable[..., User]:
     def make(email: str = "learner@example.com", *, verified: bool = True, **fields: Any) -> User:
-        user = User.objects.create_user(email, PASSWORD, **fields)
+        user = User.objects.create_user(
+            email, PASSWORD, **{"adult_confirmed_at": timezone.now(), **fields}
+        )
         EmailAddress.objects.create(user=user, email=email, verified=verified, primary=True)
         return user
 

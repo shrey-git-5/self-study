@@ -16,7 +16,7 @@ built, the OpenAPI document at `/api/schema/` is generated from its code and is 
 | Status | Meaning |
 | --- | --- |
 | 400 | Invalid input |
-| 403 | Not signed in, or CSRF token missing |
+| 403 | Not signed in, CSRF token missing, or 18+ not confirmed |
 | 404 | Not found, or not yours |
 | 409 | Conflicts with the current state, such as submitting a finished attempt |
 | 429 | Limit reached. `code` is `rate_limited`, `daily_generation_limit`, `spending_limit` or `search_quota` |
@@ -30,7 +30,7 @@ Provided by django-allauth under `/_allauth/browser/v1`. Only these are availabl
 | --- | --- |
 | `GET /config` | Whether Google is available |
 | `GET, DELETE /auth/session` | Current state, sign out |
-| `POST /auth/signup` | `name`, `email`, `password` |
+| `POST /auth/signup` | `name`, `email`, `password`, `is_adult`, which must be true |
 | `POST /auth/email/verify`, `POST /auth/email/verify/resend` | Registration code |
 | `POST /auth/login` | `email`, `password` |
 | `POST /auth/code/confirm`, `POST /auth/code/resend` | Sign-in code |
@@ -39,7 +39,7 @@ Provided by django-allauth under `/_allauth/browser/v1`. Only these are availabl
 | `GET, DELETE /account/providers` | Connected Google account |
 | `GET, DELETE /auth/sessions` | Signed-in browsers |
 
-An unfinished sign-in answers `401` and names the pending step.
+`user.is_adult` in the session says whether 18+ is confirmed. An unfinished sign-in answers `401` and names the pending step.
 
 ## Account
 
@@ -48,8 +48,12 @@ An unfinished sign-in answers `401` and names the pending step.
 | `GET /health/` | Liveness | Built |
 | `GET /account/security-events/` | Recent activity | Built |
 | `GET, PATCH /account/profile/` | Name | Built |
+| `POST /account/adult-confirmation/` | Records that the person says they are 18 or older | Built |
+| `GET, PATCH /account/onboarding/` | First-time answers, the step reached, and saved topics. `status` can only be set to `skipped`; creating a goal finishes it | Built |
 | `GET, PATCH /account/defaults/` | Time, language, style | Built |
 | `GET /account/usage/` | Generations used today, the limit, and whether AI is set up | Built |
+
+Only `profile`, `adult-confirmation` and `security-events` answer before 18+ is confirmed.
 
 ## Jobs
 
@@ -65,7 +69,7 @@ answer `200` with it, unless the request has `"regenerate": true`.
 | Method and path | Purpose |
 | --- | --- |
 | `GET, POST /goals/` | List with each goal's current paths, the title and minutes of their modules, and the latest job. Create |
-| `GET, DELETE /goals/{id}/` | One goal, delete it with its paths |
+| `GET, PATCH, DELETE /goals/{id}/` | One goal, change its `daily_minutes`, delete it with its paths |
 | `POST /goals/{id}/paths/` | **job** Generates a draft path, with an optional `change_request`. Replaces any earlier draft |
 | `GET, PATCH, DELETE /paths/{id}/` | Whole path with modules and lessons |
 | `POST /paths/{id}/accept/` | Makes a draft the active path |

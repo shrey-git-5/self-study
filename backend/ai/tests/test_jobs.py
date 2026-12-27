@@ -147,7 +147,7 @@ def test_parallel_requests_cannot_exceed_the_spending_limit(
         )
         for number in range(6)
     ]
-    settings.AI_DAILY_SPEND_LIMIT_USD = highest_cost_usd(request_for(goals[0], "")) * 2
+    settings.AI_DAILY_SPEND_LIMIT_USD = highest_cost_usd(request_for(goals[0], "")) * Decimal("2.5")
 
     def start(goal: Goal) -> bool:
         try:

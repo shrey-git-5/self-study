@@ -104,7 +104,7 @@ class _Handler(BaseHTTPRequestHandler):
         # A correction may follow the learner's JSON.
         text = body["contents"][0]["parts"][0]["text"]
         learner, _ = json.JSONDecoder().raw_decode(text)
-        if "nonsense" in learner["goal"]:
+        if "nonsense" in learner["topic"]:
             return answer({"path": None})
         return answer({"path": PATH})
 

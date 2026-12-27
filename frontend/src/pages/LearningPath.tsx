@@ -8,18 +8,21 @@ import {
   generatePath,
   getPath,
   getSchedule,
+  type Goal,
   isWorking,
   type Path,
   type Schedule,
+  setPace,
 } from "../api/learning";
 import { useSubmit } from "../auth/useSubmit";
 import { Button } from "../components/Button";
 import { ConfirmButton } from "../components/ConfirmButton";
-import { TextArea } from "../components/Field";
+import { Select, TextArea } from "../components/Field";
 import { Notice } from "../components/Notice";
 import { Page } from "../components/Page";
 import { calendarDate, duration, plural } from "../learning/format";
 import { ModuleDetails } from "../learning/ModuleDetails";
+import { paceOptions } from "../learning/pace";
 import { PathEditor } from "../learning/PathEditor";
 import { tint } from "../learning/tints";
 
@@ -47,7 +50,8 @@ function usePath(id: number) {
 
 function Timing({ path, schedule }: { path: Path; schedule: Schedule }) {
   const { finishes_on, total_minutes, days } = schedule;
-  if (!finishes_on) return null;
+  if (!total_minutes) return null;
+  if (!finishes_on) return <p className="text-ink">{duration(total_minutes)} in all, at your own pace.</p>;
   return (
     <p className="text-ink">
       {duration(total_minutes)} in all. At {path.goal.daily_minutes} minutes every day, you would
@@ -79,6 +83,35 @@ function BrokenDependencies({ path }: { path: Path }) {
         </p>
       ))}
     </output>
+  );
+}
+
+function PaceForm({ goal, onSaved }: { goal: Goal; onSaved: () => Promise<void> }) {
+  const [value, setValue] = useState(String(goal.daily_minutes ?? "flexible"));
+  const saving = useSubmit(async () => {
+    await setPace(goal.id, value === "flexible" ? null : Number(value));
+    await onSaved();
+  });
+  const options = Object.fromEntries(
+    Object.entries(paceOptions(goal.daily_minutes)).map(([key, { label }]) => [key, label]),
+  );
+  return (
+    <form onSubmit={saving.onSubmit} className="mt-3 mb-6 grid gap-3">
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="w-52">
+          <Select label="Study time" options={options} value={value} onSelect={setValue} />
+        </div>
+        <Button type="submit" variant="secondary" busy={saving.busy}>
+          Update dates
+        </Button>
+      </div>
+      <p className="text-muted">
+        {goal.daily_minutes
+          ? "Counted from today, studying every day."
+          : "Your time is flexible, so there are no dates. Choose a daily time to see them."}
+      </p>
+      {saving.error && <Notice tone="error">{saving.error.message}</Notice>}
+    </form>
   );
 }
 
@@ -279,12 +312,10 @@ function PathPage({ path, schedule, reload }: { path: Path; schedule: Schedule; 
                 <ModuleDetails key={module.id} module={module} index={index} />
               ))}
             </ol>
-            {schedule.days.length > 0 && (
+            {schedule.total_minutes > 0 && (
               <section className="mt-10">
                 <h2 className="text-4xl leading-tight">Week by week</h2>
-                <p className="mt-2 mb-6 text-muted">
-                  Counted from today, studying {path.goal.daily_minutes} minutes every day.
-                </p>
+                <PaceForm goal={path.goal} onSaved={reload} />
                 <WeekPlan path={path} schedule={schedule} />
               </section>
             )}

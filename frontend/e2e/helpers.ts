@@ -39,14 +39,25 @@ export async function submitCredentials(page: Page, email: string, password = PA
 
 export async function submitRegistration(page: Page, email: string, password = PASSWORD) {
   await page.getByLabel("Name").fill("Asha Verma");
+  await page.getByLabel("I am 18 or older").check();
   await submitCredentials(page, email, password);
 }
 
-export async function register(page: Page, request: APIRequestContext) {
+/** Creates an account and stops at the first question. */
+export async function startOnboarding(page: Page, request: APIRequestContext) {
   const email = uniqueEmail();
   await page.goto("/sign-up");
   await submitRegistration(page, email);
   await enterCode(page, await readCode(request, email));
+  await expect(
+    page.getByRole("heading", { name: "Where are you in your learning journey?" }),
+  ).toBeVisible();
+  return email;
+}
+
+export async function register(page: Page, request: APIRequestContext) {
+  const email = await startOnboarding(page, request);
+  await page.getByRole("button", { name: "Skip for now" }).click();
   await expect(page.getByRole("heading", { name: "What do you want to learn?" })).toBeVisible();
   return email;
 }

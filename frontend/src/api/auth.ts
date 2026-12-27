@@ -8,6 +8,8 @@ export interface User {
   /** The name, or the email address when no name is known. */
   display: string;
   has_usable_password: boolean;
+  /** Whether the person has said they are 18 or older. The server refuses study data until then. */
+  is_adult: boolean;
 }
 
 export type PendingStep = "verify_email" | "login_by_code" | "provider_signup";
@@ -43,8 +45,8 @@ export const getSession = () => authRequest("/auth/session", "GET");
 export const signOut = () => authRequest("/auth/session", "DELETE");
 export const signIn = (email: string, password: string) =>
   authRequest("/auth/login", "POST", { email, password });
-export const signUp = (name: string, email: string, password: string) =>
-  authRequest("/auth/signup", "POST", { name, email, password });
+export const signUp = (name: string, email: string, password: string, isAdult: boolean) =>
+  authRequest("/auth/signup", "POST", { name, email, password, is_adult: isAdult });
 export const confirmSignInCode = (code: string) =>
   authRequest("/auth/code/confirm", "POST", { code });
 export const verifyEmail = (code: string) =>

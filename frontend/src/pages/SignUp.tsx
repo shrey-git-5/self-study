@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { signUp } from "../api/auth";
 import { useSession } from "../auth/session";
 import { useSubmit } from "../auth/useSubmit";
+import { AdultCheckbox } from "../components/AdultCheckbox";
 import { AuthLayout } from "../components/AuthLayout";
 import { Button } from "../components/Button";
 import { Field } from "../components/Field";
@@ -15,16 +16,19 @@ export function SignUp() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [adult, setAdult] = useState(false);
   const { busy, error, onSubmit } = useSubmit(async () =>
-    update(await signUp(name, email, password)),
+    update(await signUp(name, email, password, adult)),
   );
   const nameError = error?.forField("name");
   const emailError = error?.forField("email");
   const passwordError = error?.forField("password");
+  const adultError = error?.forField("is_adult");
+  const isFieldError = nameError ?? emailError ?? passwordError ?? adultError;
 
   return (
     <AuthLayout title="Create an account">
-      {error && !nameError && !emailError && !passwordError && <Notice tone="error">{error.message}</Notice>}
+      {error && !isFieldError && <Notice tone="error">{error.message}</Notice>}
       <form onSubmit={onSubmit} className="grid gap-5">
         <Field
           label="Name"
@@ -56,6 +60,7 @@ export function SignUp() {
           error={passwordError}
           onChange={(event) => setPassword(event.target.value)}
         />
+        <AdultCheckbox checked={adult} error={adultError} onChange={setAdult} />
         <Button type="submit" busy={busy}>
           Create account
         </Button>

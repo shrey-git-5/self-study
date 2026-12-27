@@ -5,8 +5,8 @@ Mailpit.
 
 | Check | Result |
 | --- | --- |
-| Backend tests (`make test`) | 107 passed |
-| Browser tests (`make e2e`), Chromium | 16 passed |
+| Backend tests (`make test`) | 130 passed |
+| Browser tests (`make e2e`), Chromium | 18 passed |
 | Ruff, mypy strict, tsc, oxlint | No problems |
 | Migrations match models | Yes |
 | `pip-audit`, `npm audit` | No known vulnerabilities |
@@ -25,6 +25,17 @@ Mailpit.
 | No unsafe account linking | Backend tests with Google's replies replaced |
 | Existing addresses not revealed | Same replies for new and existing addresses at registration, resend and attempt |
 | Recovery, sign-out, ending sessions | Backend and browser tests |
+
+## Age confirmation and first-time questions
+
+| Requirement | Evidence |
+| --- | --- |
+| No account without the 18+ confirmation | Backend and browser tests |
+| Study data and AI closed until confirmed | Backend tests, including one that lists every endpoint open without it. The page for existing accounts was checked by hand in Chromium |
+| Finish, skip, resume and edit later | One browser test through all of it |
+| Other topics are kept and planned later | Backend and browser tests |
+| Old goals keep their level and outcome | Migration run forwards and backwards on sample rows. Going back turns both old middle levels into "basic" |
+| Works without a mouse | First three steps driven by keyboard once, by a script that is not kept |
 
 ## Goals and learning paths
 

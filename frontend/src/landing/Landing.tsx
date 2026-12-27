@@ -36,6 +36,11 @@ const NEXT = [
 
 const QUESTIONS = [
   {
+    question: "Who is it for?",
+    answer:
+      "People aged 18 and over: college and university students, graduates, professionals and anyone studying on their own. You confirm your age when you create an account.",
+  },
+  {
     question: "What do I need to start?",
     answer:
       "An email address and something you want to learn. You also choose your level now, the time you have each day and a language.",
@@ -53,7 +58,7 @@ const QUESTIONS = [
   {
     question: "What is sent to the AI service?",
     answer:
-      "What you want to learn and the choices you made with it. Your name and email address are not sent.",
+      "What you want to learn, and your answers about your stage, purpose, level and time. Your name and email address are not sent.",
   },
   {
     question: "Can I study in my own language?",
