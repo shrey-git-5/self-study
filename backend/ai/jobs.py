@@ -3,6 +3,7 @@
 import logging
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from dataclasses import replace
 from datetime import UTC, datetime, time, timedelta
 from decimal import Decimal
 from typing import Any
@@ -35,7 +36,13 @@ STALE_AFTER = timedelta(minutes=15)
 MAX_CALLS = 2
 MILLION = Decimal(1_000_000)
 # These cost nothing, so they do not use up a learner's daily allowance.
-FREE_FAILURES = (Error.UNAVAILABLE, Error.REJECTED, Error.QUEUE_UNAVAILABLE)
+FREE_FAILURES = (
+    Error.UNAVAILABLE,
+    Error.REJECTED,
+    Error.QUEUE_UNAVAILABLE,
+    Error.YOUTUBE_UNAVAILABLE,
+    Error.YOUTUBE_LIMIT,
+)
 
 
 class GenerationFailed(Exception):
@@ -58,7 +65,14 @@ def cost_usd(input_tokens: int, output_tokens: int) -> Decimal:
 def highest_cost_usd(request: GenerationRequest) -> Decimal:
     # Never more than one token for each UTF-8 byte.
     size = len((request.instructions + request.content).encode())
+    if request.video:
+        size += request.video.highest_tokens
     return MAX_CALLS * cost_usd(size, request.max_output_tokens)
+
+
+def latest_job(user_id: int, kind: GenerationJob.Kind, target_id: int) -> GenerationJob | None:
+    jobs = GenerationJob.objects.filter(user=user_id, kind=kind, target_id=target_id)
+    return jobs.order_by("-created_at").first()
 
 
 def jobs_today(user: User) -> int:
@@ -75,11 +89,14 @@ def start_job(
     user: User,
     kind: GenerationJob.Kind,
     target_id: int,
-    request: GenerationRequest,
+    reserve: Decimal,
     task: Task[Any, Any],
     parameters: dict[str, Any] | None = None,
 ) -> GenerationJob:
-    """Queue a job, or return the one already in progress for the same target."""
+    """Queue a job, or return the one already in progress for the same target.
+
+    `reserve` is the most it could cost, in US dollars.
+    """
     if not settings.GEMINI_API_KEY:
         raise AINotConfigured
     fail_stale_jobs()
@@ -92,10 +109,9 @@ def start_job(
         ).first()
         if existing:
             return existing
-        if jobs_today(user) >= settings.AI_DAILY_JOBS_PER_USER:
+        if jobs_today(user) >= settings.AI_DAILY_GENERATIONS_PER_USER:
             raise DailyGenerationLimitReached
 
-        reserve = highest_cost_usd(request)
         today = timezone.now().astimezone(UTC).date()
         DailySpend.objects.get_or_create(day=today)
         spend = DailySpend.objects.select_for_update().get(day=today)
@@ -187,9 +203,7 @@ def generate[T: BaseModel](
     content = request.content
     for _ in range(MAX_CALLS):
         try:
-            reply = provider.generate(
-                GenerationRequest(request.instructions, content, request.max_output_tokens), schema
-            )
+            reply = provider.generate(replace(request, content=content), schema)
         except ProviderUnavailable as error:
             logger.warning("AI service unavailable for job %s: %s", job.pk, error)
             raise GenerationFailed(Error.UNAVAILABLE) from error

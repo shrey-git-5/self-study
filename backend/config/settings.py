@@ -47,6 +47,8 @@ INSTALLED_APPS = [
     "security",
     "ai",
     "learning",
+    "videos",
+    "study",
 ]
 
 MIDDLEWARE = [
@@ -284,6 +286,10 @@ CELERY_TASK_DEFAULT_QUEUE = env.str("CELERY_QUEUE", default="celery")
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 CELERY_TIMEZONE = "UTC"
 CELERY_BEAT_SCHEDULE = {
+    "refresh-video-details": {
+        "task": "videos.tasks.refresh_details",
+        "schedule": crontab(hour="2", minute="30"),
+    },
     "clear-expired-sessions": {
         "task": "security.tasks.clear_expired_sessions",
         "schedule": crontab(hour="2", minute="0"),
@@ -301,10 +307,18 @@ GEMINI_API_KEY = env.str("GEMINI_API_KEY", default="")
 AI_MODEL = env.str("AI_MODEL", default="gemini-3.5-flash-lite")
 AI_INPUT_USD_PER_MILLION = Decimal(env.str("AI_INPUT_USD_PER_MILLION", default="0.30"))
 AI_OUTPUT_USD_PER_MILLION = Decimal(env.str("AI_OUTPUT_USD_PER_MILLION", default="2.50"))
-AI_DAILY_JOBS_PER_USER = env.int("AI_DAILY_JOBS_PER_USER", default=20)
+AI_DAILY_GENERATIONS_PER_USER = env.int("AI_DAILY_GENERATIONS_PER_USER", default=100)
 AI_DAILY_SPEND_LIMIT_USD = Decimal(env.str("AI_DAILY_SPEND_LIMIT_INR", default="100")) / Decimal(
     env.str("INR_PER_USD", default="93")
 )
+
+# --- YouTube ---
+
+YOUTUBE_API_KEY = env.str("YOUTUBE_API_KEY", default="")
+# Replaced by a local server in tests.
+YOUTUBE_API_URL = env.str("YOUTUBE_API_URL", default="https://www.googleapis.com/youtube/v3")
+# Google allows 100 searches a day for each project. A few are left for searches made elsewhere.
+YOUTUBE_DAILY_SEARCHES = env.int("YOUTUBE_DAILY_SEARCHES", default=95)
 
 # --- Internationalisation and static files ---
 

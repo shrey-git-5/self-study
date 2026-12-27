@@ -122,7 +122,9 @@ class TestPlanning:
         assert learner["purpose"] == "Prepare for an exam"
         assert learner["size"].startswith("A full path")
         assert learner["details"] == "Unit 3 only"
-        assert (learner["learner_is"], learner["background"]) == ("Working professional", "Nurse")
+        # Sending it once turned "Trading" into "Trading for Data Scientists".
+        assert "Nurse" not in json.dumps(gemini.requests[0])
+        assert "professional" not in json.dumps(gemini.requests[0])
         assert learner["current_level"] == "Some knowledge"
         assert learner["minutes_per_day"] == "flexible"
         assert learner["available_minutes"] is None
@@ -130,7 +132,7 @@ class TestPlanning:
     def test_one_thing_today_cannot_become_a_course(
         self, client: Client, gemini: GeminiStub
     ) -> None:
-        """The stub's path has two modules, so both answers are refused."""
+        """The stub's path has three modules, so both answers are refused."""
         goal = create_goal(client, statement="Paneer butter masala", purpose="today")
         client.post(f"/api/v1/goals/{goal['id']}/paths/", content_type="application/json")
         assert client.get(f"/api/v1/goals/{goal['id']}/").json()["paths"] == []

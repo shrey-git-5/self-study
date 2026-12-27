@@ -29,6 +29,6 @@ class UsageView(APIView):
         usage = {
             "configured": bool(settings.GEMINI_API_KEY),
             "used_today": jobs_today(request.user),
-            "daily_limit": settings.AI_DAILY_JOBS_PER_USER,
+            "daily_limit": settings.AI_DAILY_GENERATIONS_PER_USER,
         }
         return Response(UsageSerializer(usage).data)

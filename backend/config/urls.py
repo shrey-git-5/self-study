@@ -21,6 +21,7 @@ urlpatterns: list[URLPattern | URLResolver] = [
     ),
     path("api/v1/", include("ai.urls")),
     path("api/v1/", include("learning.urls")),
+    path("api/v1/", include("study.urls")),
 ]
 
 if settings.DEBUG:

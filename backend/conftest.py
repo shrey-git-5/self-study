@@ -81,6 +81,8 @@ def gemini(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> Iterator[Gemi
     # The SDK waits a second or more between attempts.
     monkeypatch.setattr("ai.provider.GeminiProvider.ATTEMPTS", 1)
     settings.GEMINI_API_KEY = "test-key"
+    settings.YOUTUBE_API_KEY = "test-key"
+    settings.YOUTUBE_API_URL = f"{server.url}/youtube/v3"
     celery_app.conf.task_always_eager = True
     yield server
     celery_app.conf.task_always_eager = False

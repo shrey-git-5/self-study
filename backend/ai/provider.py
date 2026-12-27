@@ -1,7 +1,7 @@
 """The boundary to the AI service. Nothing else imports the Gemini SDK."""
 
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import Any, ClassVar, Protocol
 
 import httpx2
 from django.conf import settings
@@ -24,6 +24,24 @@ class GenerationRequest:
     # Always treated as data. It may contain text written by learners or found online.
     content: str
     max_output_tokens: int
+    video: "VideoInput | None" = None
+
+
+@dataclass(frozen=True)
+class VideoInput:
+    """A public YouTube video that the model watches and listens to."""
+
+    url: str
+    seconds: int
+
+    # Measured at 80 to 92 tokens a second, sound and pictures together.
+    TOKENS_PER_SECOND: ClassVar[int] = 100
+    # Keeps one request within the free tier's 250,000 tokens a minute.
+    MAX_SECONDS: ClassVar[int] = 40 * 60
+
+    @property
+    def highest_tokens(self) -> int:
+        return self.seconds * self.TOKENS_PER_SECOND
 
 
 @dataclass(frozen=True)
@@ -68,6 +86,7 @@ def supported_schema(node: Any) -> Any:
 
 class GeminiProvider:
     REQUEST_TIMEOUT_MS = 100_000
+    VIDEO_TIMEOUT_MS = 400_000
     ATTEMPTS = 3
 
     def generate(self, request: GenerationRequest, schema: type[BaseModel]) -> Reply:
@@ -77,14 +96,21 @@ class GeminiProvider:
             response_mime_type="application/json",
             response_json_schema=supported_schema(schema.model_json_schema()),
         )
+        parts = [types.Part(text=request.content)]
+        timeout = self.REQUEST_TIMEOUT_MS
+        if request.video:
+            parts.insert(0, types.Part(file_data=types.FileData(file_uri=request.video.url)))
+            timeout = self.VIDEO_TIMEOUT_MS
         http_options = types.HttpOptions(
-            timeout=self.REQUEST_TIMEOUT_MS,
+            timeout=timeout,
             retry_options=types.HttpRetryOptions(attempts=self.ATTEMPTS),
         )
         try:
             with genai.Client(api_key=settings.GEMINI_API_KEY, http_options=http_options) as client:
                 response = client.models.generate_content(
-                    model=settings.AI_MODEL, contents=request.content, config=config
+                    model=settings.AI_MODEL,
+                    contents=[types.Content(role="user", parts=parts)],
+                    config=config,
                 )
         except errors.APIError as error:
             if error.code == 429 or error.code >= 500:

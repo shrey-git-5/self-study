@@ -1,6 +1,7 @@
 from typing import Any
 
-from django.db.models import Prefetch, QuerySet, Sum
+from django.db.models import Count, Max, OuterRef, Prefetch, Q, QuerySet, Subquery, Sum
+from django.db.models.functions import Coalesce
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.exceptions import APIException
@@ -43,10 +44,19 @@ class NotADraft(APIException):
 
 
 def with_current_paths(goals: QuerySet[Goal]) -> QuerySet[Goal]:
+    lessons = Lesson.objects.filter(module__path=OuterRef("pk")).order_by()
+    counted = lessons.values("module__path").annotate(count=Count("pk")).values("count")
+    done = Q(progress__completed_at__isnull=False)
+    following = lessons.exclude(done).order_by("module__position", "position")
     summaries = (
         Path.objects.filter(status__in=EDITABLE)
         .annotate(
             total_minutes=Sum("modules__lessons__estimated_minutes", default=0),
+            lesson_count=Coalesce(Subquery(counted), 0),
+            completed_count=Coalesce(Subquery(counted.filter(done)), 0),
+            opened_at=Max("modules__lessons__progress__opened_at"),
+            next_lesson_id=Subquery(following.values("pk")[:1]),
+            next_lesson_title=Subquery(following.values("title")[:1]),
         )
         .prefetch_related(
             Prefetch(
@@ -153,7 +163,7 @@ class _PathMixin(GenericAPIView[Path]):
             Path.objects.filter(user=self.request.user.pk, status__in=EDITABLE)
             .select_related("user")
             .prefetch_related(
-                "modules__lessons",
+                "modules__lessons__progress",
                 "modules__requires",
                 Prefetch("goal", with_current_paths(Goal.objects.all())),
             )
@@ -221,7 +231,7 @@ class ModuleView(RetrieveUpdateDestroyAPIView[Module]):
     def get_queryset(self) -> QuerySet[Module]:
         return Module.objects.filter(
             user=self.request.user.pk, path__status__in=EDITABLE
-        ).prefetch_related("lessons", "requires")
+        ).prefetch_related("lessons__progress", "requires")
 
 
 class ModuleLessonsView(GenericAPIView[Module]):

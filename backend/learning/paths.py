@@ -9,11 +9,11 @@ from django.db.models import F, Max
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
-from ai.jobs import GenerationFailed, completing, generate, start_job
+from ai.jobs import GenerationFailed, completing, generate, highest_cost_usd, start_job
 from ai.models import GenerationJob
 from ai.provider import AIProvider, GenerationRequest
 from learning import tasks
-from learning.models import Goal, LearnerProfile, Lesson, Module, Path
+from learning.models import Goal, Lesson, Module, Path
 from learning.plans import SIZES, PathPlan, PlanReply, check_plan, path_request
 
 MAX_MODULES = 30
@@ -25,8 +25,7 @@ def request_for(goal: Goal, change_request: str) -> GenerationRequest:
     if goal.target_date and goal.daily_minutes:
         days = (goal.target_date - timezone.now().astimezone(UTC).date()).days + 1
         available = max(days, 1) * goal.daily_minutes
-    profile = LearnerProfile.objects.filter(user=goal.user_id).first()
-    return path_request(goal, profile, change_request, available)
+    return path_request(goal, change_request, available)
 
 
 def start_generation(goal: Goal, change_request: str) -> GenerationJob:
@@ -34,7 +33,7 @@ def start_generation(goal: Goal, change_request: str) -> GenerationJob:
         user=goal.user,
         kind=GenerationJob.Kind.LEARNING_PATH,
         target_id=goal.pk,
-        request=request_for(goal, change_request),
+        reserve=highest_cost_usd(request_for(goal, change_request)),
         task=tasks.generate_path,
         parameters={"change_request": change_request},
     )
@@ -58,7 +57,14 @@ def generate_draft(job: GenerationJob, provider: AIProvider) -> None:
     goal = Goal.objects.get(pk=job.target_id, user=job.user)
     request = request_for(goal, job.parameters["change_request"])
     size = SIZES[goal.purpose]
-    reply = generate(job, provider, request, PlanReply, lambda plan: check_plan(plan, size))
+    new_to_it = goal.level == Goal.Level.NEW
+    reply = generate(
+        job,
+        provider,
+        request,
+        PlanReply,
+        lambda plan: check_plan(plan, size, new_to_it=new_to_it),
+    )
     if reply.path is None:
         raise GenerationFailed(GenerationJob.Error.UNSUITABLE)
     with completing(job):
@@ -67,6 +73,8 @@ def generate_draft(job: GenerationJob, provider: AIProvider) -> None:
 
 def _save_draft(goal: Goal, job: GenerationJob, plan: PathPlan) -> None:
     Path.objects.filter(goal=goal, status=Path.Status.DRAFT).delete()
+    # The first path is ready to study at once. A later version waits until it is accepted.
+    has_active = Path.objects.filter(goal=goal, status=Path.Status.ACTIVE).exists()
     path = Path.objects.create(
         user=goal.user,
         goal=goal,
@@ -75,6 +83,7 @@ def _save_draft(goal: Goal, job: GenerationJob, plan: PathPlan) -> None:
         overview=plan.overview,
         prerequisites=plan.prerequisites,
         objectives=plan.objectives,
+        status=Path.Status.DRAFT if has_active else Path.Status.ACTIVE,
     )
     modules = Module.objects.bulk_create(
         Module(
@@ -82,6 +91,7 @@ def _save_draft(goal: Goal, job: GenerationJob, plan: PathPlan) -> None:
             path=path,
             position=position,
             title=module.title,
+            level=module.level,
             summary=module.summary,
             objectives=module.objectives,
         )

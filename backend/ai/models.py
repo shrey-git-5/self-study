@@ -24,6 +24,10 @@ class DailySpend(models.Model):
 class GenerationJob(models.Model):
     class Kind(models.TextChoices):
         LEARNING_PATH = "learning_path", "Learning path"
+        LESSON_VIDEOS = "lesson_videos", "Videos for a lesson"
+        VIDEO_NOTES = "video_notes", "Summary and notes of a video"
+        ANSWER = "answer", "Answer to a question"
+        TEST = "test", "Test"
 
     class Status(models.TextChoices):
         QUEUED = "queued", "Queued"
@@ -38,6 +42,18 @@ class GenerationJob(models.Model):
         UNSUITABLE = (
             "unsuitable",
             "This could not be turned into a learning path. Describe a subject or skill to learn.",
+        )
+        VIDEO_UNREADABLE = (
+            "video_unreadable",
+            "This video could not be read. Choose another one for the summary and notes.",
+        )
+        YOUTUBE_UNAVAILABLE = (
+            "youtube_unavailable",
+            "YouTube did not respond. Try again in a few minutes.",
+        )
+        YOUTUBE_LIMIT = (
+            "youtube_limit",
+            "Today's YouTube searches are used up. Paste a video link, or try again tomorrow.",
         )
         QUEUE_UNAVAILABLE = "queue_unavailable", "Background work is not available right now."
         TIMED_OUT = "timed_out", "This took too long and was stopped. Try again."

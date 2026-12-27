@@ -60,10 +60,30 @@ class ModuleSummarySerializer(serializers.ModelSerializer[Module]):
 class PathSummarySerializer(serializers.ModelSerializer[Path]):
     modules = ModuleSummarySerializer(source="sized_modules", many=True, read_only=True)
     total_minutes = serializers.IntegerField(read_only=True)
+    lesson_count = serializers.IntegerField(read_only=True)
+    completed_count = serializers.IntegerField(read_only=True)
+    opened_at = serializers.DateTimeField(read_only=True, allow_null=True)
+    next_lesson = serializers.SerializerMethodField()
 
     class Meta:
         model = Path
-        fields: ClassVar[list[str]] = ["id", "title", "status", "modules", "total_minutes"]
+        fields: ClassVar[list[str]] = [
+            "id",
+            "title",
+            "status",
+            "modules",
+            "total_minutes",
+            "lesson_count",
+            "completed_count",
+            "opened_at",
+            "next_lesson",
+        ]
+
+    def get_next_lesson(self, path: Any) -> dict[str, Any] | None:
+        """The first lesson that is not complete. Annotated by `with_current_paths`."""
+        if path.next_lesson_id is None:
+            return None
+        return {"id": path.next_lesson_id, "title": path.next_lesson_title}
 
 
 class GoalSerializer(serializers.ModelSerializer[Goal]):
@@ -126,6 +146,8 @@ class ChangeRequestSerializer(serializers.Serializer[dict[str, str]]):
 
 
 class LessonSerializer(serializers.ModelSerializer[Lesson]):
+    completed = serializers.SerializerMethodField()
+
     class Meta:
         model = Lesson
         fields: ClassVar[list[str]] = [
@@ -135,8 +157,13 @@ class LessonSerializer(serializers.ModelSerializer[Lesson]):
             "kind",
             "description",
             "estimated_minutes",
+            "completed",
         ]
         read_only_fields: ClassVar[list[str]] = ["position"]
+
+    def get_completed(self, lesson: Lesson) -> bool:
+        progress = getattr(lesson, "progress", None)
+        return progress is not None and progress.completed_at is not None
 
 
 class ModuleSerializer(serializers.ModelSerializer[Module]):
@@ -148,6 +175,7 @@ class ModuleSerializer(serializers.ModelSerializer[Module]):
             "id",
             "position",
             "title",
+            "level",
             "summary",
             "objectives",
             "requires",

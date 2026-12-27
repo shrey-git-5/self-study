@@ -45,7 +45,8 @@ def test_without_a_key_nothing_is_queued(client: Client, goal: Goal, settings: S
 
 def test_usage_and_cost_are_recorded(client: Client, goal: Goal, gemini: GeminiStub) -> None:
     generate(client, goal)
-    usage = AIUsage.objects.get()
+    usage = AIUsage.objects.first()
+    assert usage
     assert (usage.input_tokens, usage.output_tokens) == (1000, 2000)
     assert usage.cost_usd == Decimal("0.0053")
     spend = DailySpend.objects.get()
@@ -84,7 +85,7 @@ def test_text_that_is_not_json_is_rejected(
 
 
 def test_daily_limit(client: Client, goal: Goal, gemini: GeminiStub, settings: Settings) -> None:
-    settings.AI_DAILY_JOBS_PER_USER = 1
+    settings.AI_DAILY_GENERATIONS_PER_USER = 1
     assert generate(client, goal).status_code == 202
     response = generate(client, goal)
     assert response.status_code == 429

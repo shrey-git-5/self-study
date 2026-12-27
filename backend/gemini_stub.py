@@ -1,4 +1,4 @@
-"""A local stand-in for Gemini's HTTP API, for automated tests only.
+"""A local stand-in for the HTTP APIs of Gemini and YouTube, for automated tests only.
 
 It lets tests run the real SDK, including its retries and error handling, without a key.
 The browser tests start it as a program; pytest runs it in a thread.
@@ -8,6 +8,7 @@ import json
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
+from urllib.parse import parse_qs, urlsplit
 
 PATH: dict[str, Any] = {
     "title": "Python for a first data project",
@@ -18,6 +19,7 @@ PATH: dict[str, Any] = {
     "modules": [
         {
             "title": "Language basics",
+            "level": "basic",
             "summary": "Values, conditions and loops, practised in small programs.",
             "objectives": ["Read and write simple programs"],
             "requires": [],
@@ -34,12 +36,13 @@ PATH: dict[str, Any] = {
                     "kind": "practice",
                     "description": "Write a program that splits a bill.",
                     "estimated_minutes": 45,
-                    "video_query": "",
+                    "video_query": "python tip calculator",
                 },
             ],
         },
         {
             "title": "Working with files",
+            "level": "medium",
             "summary": "Read data from a file and summarise what it contains.",
             "objectives": ["Load a CSV file"],
             "requires": [1],
@@ -49,12 +52,55 @@ PATH: dict[str, Any] = {
                     "kind": "project",
                     "description": "Load a bank export and total it by month.",
                     "estimated_minutes": 90,
-                    "video_query": "",
+                    "video_query": "python total a csv file by month",
+                }
+            ],
+        },
+        {
+            "title": "Reusable programs",
+            "level": "advanced",
+            "summary": "Turn a script into something you can run every month.",
+            "objectives": ["Write a program that others can run"],
+            "requires": [2],
+            "lessons": [
+                {
+                    "title": "Functions and tests",
+                    "kind": "lesson",
+                    "description": "Split a program into parts and check each one.",
+                    "estimated_minutes": 45,
+                    "video_query": "python functions and tests",
                 }
             ],
         },
     ],
 }
+
+
+# Test data. These videos do not exist.
+VIDEOS: list[dict[str, Any]] = [
+    {
+        "id": f"testvideo{number:02}",
+        "snippet": {
+            "title": title,
+            "channelTitle": "Test Channel",
+            "description": "Made up for automated tests.",
+            "publishedAt": "2026-05-04T10:00:00Z",
+            "liveBroadcastContent": "none",
+        },
+        "contentDetails": {"duration": duration},
+        "status": {"embeddable": embeddable},
+    }
+    for number, (title, duration, embeddable) in enumerate(
+        [
+            ("Python variables in one lesson", "PT10M5S", True),
+            ("Types, step by step", "PT18M", True),
+            ("Cannot be embedded", "PT12M", False),
+            ("Too short to teach anything", "PT45S", True),
+            ("A whole course", "PT2H", True),
+        ],
+        start=1,
+    )
+]
 
 
 def answer(value: object) -> tuple[int, dict[str, Any]]:
@@ -72,6 +118,36 @@ def answer(value: object) -> tuple[int, dict[str, Any]]:
     }
 
 
+NOTES: dict[str, Any] = {
+    "could_watch": True,
+    "summary": "How Python names values, and which kinds of values there are.",
+    "key_points": [{"text": "A name can point to a new value later.", "at": "1:15"}],
+    "sections": [
+        {
+            "heading": "Names and values",
+            "points": [
+                {"text": "x = 5 gives the name x to the number 5.", "at": "0:40", "source": "both"},
+                {"text": "type(x) shows the kind of value.", "at": "3:02", "source": "shown"},
+            ],
+        }
+    ],
+    "unclear": [],
+}
+
+
+def quiz(count: int, lessons: int) -> list[dict[str, Any]]:
+    return [
+        {
+            "prompt": f"Question {number}: what does type(5) return?",
+            "options": ["int", "str", "float", "list"],
+            "correct": 1,
+            "explanation": "5 is a whole number, which Python calls int.",
+            "lesson": (number - 1) % lessons + 1,
+        }
+        for number in range(1, count + 1)
+    ]
+
+
 def failure(code: int) -> tuple[int, dict[str, Any]]:
     return code, {"error": {"code": code, "message": "stub", "status": "STUB"}}
 
@@ -83,6 +159,8 @@ class GeminiStub(ThreadingHTTPServer):
         super().__init__(("127.0.0.1", port), _Handler)
         self.replies: list[tuple[int, dict[str, Any]]] = []
         self.requests: list[dict[str, Any]] = []
+        self.searches: list[str] = []
+        self.youtube_error = ""
 
     @property
     def url(self) -> str:
@@ -93,7 +171,20 @@ class _Handler(BaseHTTPRequestHandler):
     server: GeminiStub
 
     def do_GET(self) -> None:
-        self._send(200, {})
+        url = urlsplit(self.path)
+        query = parse_qs(url.query)
+        if url.path == "/youtube/v3/search":
+            self.server.searches.append(query["q"][0])
+            if self.server.youtube_error:
+                error = {"errors": [{"reason": self.server.youtube_error}]}
+                self._send(403, {"error": error})
+                return
+            self._send(200, {"items": [{"id": {"videoId": video["id"]}} for video in VIDEOS]})
+        elif url.path == "/youtube/v3/videos":
+            ids = query["id"][0].split(",")
+            self._send(200, {"items": [video for video in VIDEOS if video["id"] in ids]})
+        else:
+            self._send(200, {})
 
     def do_POST(self) -> None:
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
@@ -102,9 +193,28 @@ class _Handler(BaseHTTPRequestHandler):
 
     def _default(self, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
         # A correction may follow the learner's JSON.
-        text = body["contents"][0]["parts"][0]["text"]
-        learner, _ = json.JSONDecoder().raw_decode(text)
-        if "nonsense" in learner["topic"]:
+        text = next(part["text"] for part in body["contents"][0]["parts"] if "text" in part)
+        asked, _ = json.JSONDecoder().raw_decode(text)
+        if "candidates" in asked:
+            picks = [
+                {"id": video["id"], "why": "It covers the whole lesson."}
+                for video in reversed(asked["candidates"])
+            ]
+            return answer({"picks": picks[:5]})
+        if "write_in" in asked:
+            return answer(NOTES)
+        if "question" in asked:
+            has_notes = asked["video_notes"] is not None
+            return answer(
+                {
+                    "answer": f"About your question: {asked['question']}",
+                    "from_video": has_notes,
+                    "times": ["1:15"] if has_notes else [],
+                }
+            )
+        if "number_of_questions" in asked:
+            return answer({"questions": quiz(asked["number_of_questions"], len(asked["lessons"]))})
+        if "nonsense" in asked["topic"]:
             return answer({"path": None})
         return answer({"path": PATH})
 

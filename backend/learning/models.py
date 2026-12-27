@@ -189,10 +189,16 @@ class Path(models.Model):
 
 
 class Module(models.Model):
+    class Level(models.TextChoices):
+        BASIC = "basic", "Basic"
+        MEDIUM = "medium", "Medium"
+        ADVANCED = "advanced", "Advanced"
+
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
     path = models.ForeignKey(Path, on_delete=models.CASCADE, related_name="modules")
     position = models.PositiveSmallIntegerField()
     title = models.CharField(max_length=150)
+    level = models.CharField(max_length=16, choices=Level, default=Level.BASIC)
     summary = models.TextField(blank=True)
     objectives = models.JSONField(default=list)
     requires = models.ManyToManyField("self", symmetrical=False, blank=True, related_name="+")
@@ -242,3 +248,20 @@ class Lesson(models.Model):
 
     def __str__(self) -> str:
         return self.title
+
+
+class LessonProgress(models.Model):
+    """What really happened with a lesson. There is no row until it is opened."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    lesson = models.OneToOneField(Lesson, on_delete=models.CASCADE, related_name="progress")
+    opened_at = models.DateTimeField()
+    # Where the chosen video was left.
+    position_seconds = models.PositiveIntegerField(default=0)
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name_plural = "lesson progress"
+
+    def __str__(self) -> str:
+        return f"Progress in lesson {self.lesson_id}"

@@ -90,20 +90,23 @@ class TestGoals:
             create_path(client)
         with django_assert_max_num_queries(9):
             results = client.get("/api/v1/goals/").json()["results"]
-        assert [goal["paths"][0]["total_minutes"] for goal in results] == [195] * 3
+        assert [goal["paths"][0]["total_minutes"] for goal in results] == [240] * 3
         sizes = [module["minutes"] for module in results[0]["paths"][0]["modules"]]
-        assert sizes == [105, 90]
+        assert sizes == [105, 90, 45]
         assert {goal["latest_job"]["status"] for goal in results} == {"succeeded"}
 
 
 @pytest.mark.usefixtures("user")
 class TestGeneration:
-    def test_a_goal_becomes_a_draft_path(self, client: Client, gemini: GeminiStub) -> None:
+    def test_a_goal_becomes_a_path_that_can_be_started(
+        self, client: Client, gemini: GeminiStub
+    ) -> None:
         path = create_path(client)
-        assert path["status"] == "draft"
+        assert path["status"] == "active"
         assert path["title"] == PATH["title"]
-        assert [len(module["lessons"]) for module in path["modules"]] == [2, 1]
-        first, second = path["modules"]
+        assert [len(module["lessons"]) for module in path["modules"]] == [2, 1, 1]
+        assert [module["level"] for module in path["modules"]] == ["basic", "medium", "advanced"]
+        first, second, _ = path["modules"]
         assert second["requires"] == [first["id"]]
         assert path["broken_dependencies"] == []
 
@@ -156,7 +159,6 @@ class TestGeneration:
         self, client: Client, gemini: GeminiStub
     ) -> None:
         first = create_path(client)
-        send(client, "post", f"paths/{first['id']}/accept/")
         goal = first["goal"]["id"]
         for _ in range(2):
             send(client, "post", f"goals/{goal}/paths/", {"change_request": "More practice"})
@@ -166,14 +168,15 @@ class TestGeneration:
 
     def test_accepting_archives_the_previous_path(self, client: Client, gemini: GeminiStub) -> None:
         first = create_path(client)
-        send(client, "post", f"paths/{first['id']}/accept/")
         send(client, "post", f"goals/{first['goal']['id']}/paths/")
         draft = Path.objects.get(status="draft")
         assert send(client, "post", f"paths/{draft.pk}/accept/").json()["status"] == "active"
         assert Path.objects.get(pk=first["id"]).status == "archived"
         assert send(client, "post", f"paths/{draft.pk}/accept/").status_code == 409
 
-    @pytest.mark.parametrize("problem", ["forward", "self", "no query", "extra", "minutes"])
+    @pytest.mark.parametrize(
+        "problem", ["forward", "self", "no query", "falling level", "extra", "minutes"]
+    )
     def test_a_plan_that_breaks_the_rules_is_never_saved(
         self, client: Client, gemini: GeminiStub, problem: str
     ) -> None:
@@ -184,6 +187,8 @@ class TestGeneration:
             plan["modules"][1]["requires"] = [2]
         elif problem == "no query":
             plan["modules"][0]["lessons"][0]["video_query"] = ""
+        elif problem == "falling level":
+            plan["modules"][0]["level"] = "advanced"
         elif problem == "extra":
             plan["link"] = "https://example.com"
         else:
@@ -228,7 +233,7 @@ class TestEditing:
         self, client: Client, path: dict[str, Any]
     ) -> None:
         module = send(client, "post", f"paths/{path['id']}/modules/", {"title": "Charts"}).json()
-        assert module["position"] == 3
+        assert module["position"] == 4
         lesson = {"title": "Bar charts", "estimated_minutes": 30}
         url = f"modules/{module['id']}/lessons/"
         created = send(client, "post", url, lesson).json()
@@ -238,20 +243,23 @@ class TestEditing:
         assert send(client, "patch", url, {"estimated_minutes": 1}).status_code == 400
         assert send(client, "delete", url).status_code == 204
         assert send(client, "delete", f"modules/{module['id']}/").status_code == 204
-        assert Module.objects.count() == 2
+        assert Module.objects.count() == 3
 
     def test_reordering_reports_broken_dependencies(
         self, client: Client, path: dict[str, Any]
     ) -> None:
         order = self.order(path)[::-1]
         response = send(client, "put", f"paths/{path['id']}/order/", {"modules": order})
-        first, second = path["modules"]
+        first, second, third = path["modules"]
         assert [module["id"] for module in response.json()["modules"]] == [
+            third["id"],
             second["id"],
             first["id"],
         ]
-        assert response.json()["broken_dependencies"] == [
-            {"module": second["id"], "requires": first["id"]}
+        broken = response.json()["broken_dependencies"]
+        assert sorted(broken, key=lambda item: int(item["module"])) == [
+            {"module": second["id"], "requires": first["id"]},
+            {"module": third["id"], "requires": second["id"]},
         ]
 
     def test_a_lesson_can_move_to_another_module(
@@ -276,10 +284,10 @@ class TestEditing:
         path = create_path(client, target_date=str(today + timedelta(days=1)))
         url = f"/api/v1/paths/{path['id']}/schedule/"
         body = client.get(url, {"start": str(today)}).json()
-        assert body["total_minutes"] == 195
+        assert body["total_minutes"] == 240
         assert len(body["days"]) == 4
         assert body["finishes_on"] == str(today + timedelta(days=3))
-        assert body["minutes_needed"] == 98
+        assert body["minutes_needed"] == 120
         assert client.get(url).status_code == 400
 
 
