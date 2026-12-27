@@ -20,6 +20,19 @@ export class ApiError extends Error {
   }
 }
 
+/** allauth sends a list of errors. Django REST Framework sends messages by field, or one detail. */
+function parseErrors(payload: unknown): FieldError[] {
+  if (typeof payload !== "object" || payload === null) return [];
+  if ("errors" in payload && Array.isArray(payload.errors)) return payload.errors;
+  if ("detail" in payload && typeof payload.detail === "string") {
+    const code = "code" in payload && typeof payload.code === "string" ? payload.code : undefined;
+    return [{ message: payload.detail, code }];
+  }
+  return Object.entries(payload).flatMap(([param, messages]) =>
+    Array.isArray(messages) ? [{ param, message: String(messages[0]) }] : [],
+  );
+}
+
 function messageFor(status: number, errors: FieldError[]): string {
   const [first] = errors;
   if (first) return first.message;
@@ -33,7 +46,7 @@ export function csrfToken(): string {
 }
 
 interface RequestOptions {
-  method?: "GET" | "POST" | "DELETE";
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
   /** Statuses besides 2xx that carry a meaningful body rather than an error. */
   accept?: number[];
@@ -59,7 +72,7 @@ export async function request<T>(
   }
   const payload = await response.json().catch(() => null);
   if (!response.ok && !accept.includes(response.status)) {
-    throw new ApiError(response.status, payload?.errors);
+    throw new ApiError(response.status, parseErrors(payload));
   }
   return { status: response.status, body: payload as T };
 }

@@ -2,10 +2,16 @@ import { Navigate, Route, Routes } from "react-router";
 
 import type { PendingStep } from "./api/auth";
 import { useSession } from "./auth/session";
+import { AppLayout } from "./components/AppLayout";
 import { Account } from "./pages/Account";
 import { EnterCode } from "./pages/EnterCode";
 import { ForgotPassword } from "./pages/ForgotPassword";
+import { GoalStatus } from "./pages/GoalStatus";
 import { GoogleCallback } from "./pages/GoogleCallback";
+import { Landing } from "./pages/Landing";
+import { Learning } from "./pages/Learning";
+import { LearningPath } from "./pages/LearningPath";
+import { NewGoal } from "./pages/NewGoal";
 import { ResetPassword } from "./pages/ResetPassword";
 import { SignIn } from "./pages/SignIn";
 import { SignUp } from "./pages/SignUp";
@@ -27,8 +33,14 @@ export function App() {
     return (
       <Routes>
         {reset}
-        <Route path="/account" element={<Account user={user} />} />
-        <Route path="*" element={<Navigate to="/account" replace />} />
+        <Route element={<AppLayout />}>
+          <Route path="/learning" element={<Learning />} />
+          <Route path="/goals/new" element={<NewGoal />} />
+          <Route path="/goals/:id" element={<GoalStatus />} />
+          <Route path="/paths/:id" element={<LearningPath />} />
+          <Route path="/account" element={<Account user={user} />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/learning" replace />} />
       </Routes>
     );
   }
@@ -50,6 +62,7 @@ export function App() {
   return (
     <Routes>
       {reset}
+      <Route path="/" element={<Landing />} />
       <Route path="/sign-in" element={<SignIn />} />
       <Route path="/sign-up" element={<SignUp />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />

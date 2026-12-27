@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useState } from "react";
 import { useSearchParams } from "react-router";
 
 import {
@@ -12,46 +12,20 @@ import {
   listSessions,
   type Page,
   type SecurityEvent,
-  signOut,
   type User,
 } from "../api/auth";
-import { ApiError } from "../api/client";
+import { getProfile, getUsage, type Profile, updateProfile, type Usage } from "../api/account";
 import { useSession } from "../auth/session";
+import { useLoaded } from "../auth/useLoaded";
 import { useSubmit } from "../auth/useSubmit";
 import { Button } from "../components/Button";
+import { Field } from "../components/Field";
 import { useGoogleAvailability } from "../components/GoogleButton";
 import { Notice } from "../components/Notice";
+import { Page as PageLayout } from "../components/Page";
 import { describeBrowser } from "./describeBrowser";
 
 const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
-
-function useLoaded<T>(load: () => Promise<T>) {
-  const { refresh } = useSession();
-  const [data, setData] = useState<T | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let current = true;
-    load().then(
-      (value) => {
-        if (!current) return;
-        setData(value);
-        setError(null);
-      },
-      (caught: ApiError) => {
-        if (!current) return;
-        setError(caught.message);
-        // The session may have been ended from another browser.
-        if (caught.status === 401 || caught.status === 403) refresh().catch(() => undefined);
-      },
-    );
-    return () => {
-      current = false;
-    };
-  }, [load, refresh]);
-
-  return { data, setData, error };
-}
 
 interface SectionProps {
   title: string;
@@ -216,37 +190,79 @@ function RecentActivity() {
   );
 }
 
-export function Account({ user }: { user: User }) {
-  const { update } = useSession();
-  const signingOut = useSubmit(async () => update(await signOut()));
-
-  useEffect(() => {
-    document.title = "Account · Self Study";
-  }, []);
-
+function ProfileForm({ profile }: { profile: Profile }) {
+  const { refresh } = useSession();
+  const [name, setName] = useState(profile.name);
+  const [saved, setSaved] = useState(false);
+  const saving = useSubmit(async () => {
+    setSaved(false);
+    await updateProfile({ name });
+    await refresh();
+    setSaved(true);
+  });
+  const nameError = saving.error?.forField("name");
   return (
-    <>
-      <header className="border-b border-line">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-6 py-3">
-          <p className="flex items-center gap-2 font-semibold">
-            <img src="/favicon.svg" alt="" className="size-6" />
-            Self Study
-          </p>
-          <Button variant="secondary" busy={signingOut.busy} onClick={() => void signingOut.run()}>
-            Sign out
-          </Button>
-        </div>
-      </header>
-      <main className="mx-auto max-w-4xl px-6 py-10">
-        {signingOut.error && <Notice tone="error">{signingOut.error.message}</Notice>}
-        <h1 className="text-2xl font-semibold tracking-tight">Account</h1>
-        <p className="mt-1 mb-8 text-muted">
-          {user.display === user.email ? user.email : `${user.display}, ${user.email}`}
+    <form onSubmit={saving.onSubmit} className="grid max-w-sm gap-4">
+      {saving.error && !nameError && <Notice tone="error">{saving.error.message}</Notice>}
+      {saved && <Notice tone="info">Saved.</Notice>}
+      <Field
+        label="Name"
+        type="text"
+        autoComplete="name"
+        required
+        maxLength={150}
+        value={name}
+        error={nameError}
+        onChange={(event) => setName(event.target.value)}
+      />
+      <div>
+        <Button type="submit" variant="secondary" busy={saving.busy}>
+          Save
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function ProfileSection() {
+  const { data, error } = useLoaded<Profile>(getProfile);
+  return (
+    <Section title="Profile" loading={!data} error={error}>
+      {data && <ProfileForm profile={data} />}
+    </Section>
+  );
+}
+
+function UsageSection() {
+  const { data, error } = useLoaded<Usage>(getUsage);
+  return (
+    <Section title="AI generation" loading={!data} error={error}>
+      {data && (
+        <p>
+          {data.configured
+            ? `${data.used_today} of ${data.daily_limit} used today. The count resets at ${resetTime()}.`
+            : "Not set up on this server. It needs a Gemini API key."}
         </p>
-        <SignInMethods user={user} />
-        <ActiveSessions />
-        <RecentActivity />
-      </main>
-    </>
+      )}
+    </Section>
+  );
+}
+
+/** Midnight UTC, in the learner's own time. */
+function resetTime(): string {
+  const midnight = new Date();
+  midnight.setUTCHours(24, 0, 0, 0);
+  return midnight.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+}
+
+export function Account({ user }: { user: User }) {
+  return (
+    <PageLayout title="Account" intro={user.email}>
+      <ProfileSection />
+      <SignInMethods user={user} />
+      <ActiveSessions />
+      <UsageSection />
+      <RecentActivity />
+    </PageLayout>
   );
 }

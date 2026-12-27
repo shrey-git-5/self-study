@@ -47,6 +47,6 @@ export async function register(page: Page, request: APIRequestContext) {
   await page.goto("/sign-up");
   await submitRegistration(page, email);
   await enterCode(page, await readCode(request, email));
-  await expect(page.getByRole("heading", { name: "Account" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What do you want to learn?" })).toBeVisible();
   return email;
 }
