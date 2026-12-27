@@ -5,11 +5,11 @@ Mailpit.
 
 | Check | Result |
 | --- | --- |
-| Backend tests (`make test`) | 63 passed |
-| Browser tests (`make e2e`), Chromium | 9 passed |
+| Backend tests (`make test`) | 107 passed |
+| Browser tests (`make e2e`), Chromium | 15 passed |
 | Ruff, mypy strict, tsc, oxlint | No problems |
 | Migrations match models | Yes |
-| `pip-audit`, `npm audit` | No known vulnerabilities, run earlier the same day on the same lock files |
+| `pip-audit`, `npm audit` | No known vulnerabilities |
 
 ## Section 4 of the brief
 
@@ -26,7 +26,25 @@ Mailpit.
 | Existing addresses not revealed | Same replies for new and existing addresses at registration, resend and attempt |
 | Recovery, sign-out, ending sessions | Backend and browser tests |
 
+## Goals and learning paths
+
+Gemini was replaced by a local HTTP server, `backend/gemini_stub.py`, so the real SDK ran but no real
+model answered.
+
+| Requirement | Evidence |
+| --- | --- |
+| A goal becomes a reviewed, accepted path | Browser test through the API, queue and worker |
+| Answers that break the rules are never saved | Backend tests: forward and self dependencies, missing searches, unknown fields, zero minutes, text that is not JSON |
+| Service refusing, overloaded or unreachable | Backend tests. The reserved money is released |
+| A new version leaves the accepted path alone | Backend and browser tests |
+| Limits hold under parallel requests | Six learners at once, with money for two: two jobs started |
+| One learner cannot reach another's data | 18 method and address pairs answer 404 |
+| Name and email are not sent to Gemini | Backend test on the request itself |
+
 ## Not tested
+
+- **Real Gemini.** There is no key yet, so whether paths are any good, whether the model accepts the
+  schema, how long it takes and what it costs are all unknown.
 
 - Google sign-in with a real account. There are no credentials yet.
 - Anything on macOS, or in Safari or Firefox.

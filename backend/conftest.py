@@ -1,5 +1,6 @@
 import re
 from collections.abc import Callable, Iterator
+from threading import Thread
 from typing import Any
 
 import pytest
@@ -11,6 +12,8 @@ from django.test import Client
 from pytest_django import Settings
 
 from accounts.models import User
+from config.celery import app as celery_app
+from gemini_stub import GeminiStub
 
 AUTH = "/_allauth/browser/v1/auth"
 PASSWORD = "correct-horse-battery-staple"
@@ -63,3 +66,21 @@ def is_signed_in(client: Client) -> bool:
 
 def session_cookie(client: Client) -> Any:
     return client.cookies[settings.SESSION_COOKIE_NAME]
+
+
+@pytest.fixture
+def gemini(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> Iterator[GeminiStub]:
+    """Point the real Gemini SDK at a local stub and run jobs in the request."""
+    server = GeminiStub()
+    thread = Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01})
+    thread.start()
+    monkeypatch.setenv("GOOGLE_GEMINI_BASE_URL", server.url)
+    # The SDK waits a second or more between attempts.
+    monkeypatch.setattr("ai.provider.GeminiProvider.ATTEMPTS", 1)
+    settings.GEMINI_API_KEY = "test-key"
+    celery_app.conf.task_always_eager = True
+    yield server
+    celery_app.conf.task_always_eager = False
+    server.shutdown()
+    thread.join()
+    server.server_close()

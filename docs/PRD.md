@@ -1,7 +1,7 @@
 # Product requirements
 
-Status: proposed on 27 December 2026, awaiting the owner's review. Accounts and sign-in are built.
-Everything else here describes work to be done.
+Status: proposed on 27 December 2026, approved to build on the same day. Accounts, goals (GO)
+and learning paths (LP) are built. Everything else describes work to be done.
 
 ## Problem and purpose
 
@@ -46,7 +46,7 @@ Each requirement has an identifier that tests and pull requests refer to.
 
 | ID | Requirement |
 | --- | --- |
-| GO-1 | A learner can write a goal in their own words. The application proposes the subject, level and outcome, and the learner corrects them before anything is generated |
+| GO-1 | A learner writes a goal in their own words and gives their level, wanted outcome, daily time, language, style and an optional end date |
 | GO-2 | Daily time, language and learning style are remembered as defaults for the next goal |
 | GO-3 | If the target date cannot be met with the stated daily time, the application says so with the arithmetic and offers a later date or a smaller scope |
 
@@ -146,17 +146,21 @@ because there are no keys.
 
 ### Estimated AI cost
 
-Estimates at published paid prices, ₹92.89 to the US dollar, and 100 tokens per second of video.
-Tax is not included. The free tier costs nothing, within limits that Google can change.
+Estimates at ₹92.89 to the US dollar and 100 tokens per second of video.
+Tax is not included. The prices,
+$0.30 and $2.50 for each million tokens in and out for Flash-Lite, and $0.75 and $3.75 for Flash, come
+from price comparison sites, because the copy of Google's price page that was available did not list
+these two models. Check them in Google AI Studio before paying. The free tier costs nothing, within limits that Google can change.
 
-| Operation | Assumed tokens in / out | gemini-3.1-flash-lite | gemini-3.5-flash |
+| Operation | Assumed tokens in / out | gemini-3.5-flash-lite | gemini-3.8-flash |
 | --- | --- | --- | --- |
-| Generate a path | 3,000 / 6,000 | ₹0.91 | ₹5.43 |
-| Analyse a 30-minute video once | 180,000 / 4,000 | ₹4.74 | ₹28.42 |
-| Notes, quiz, cards and exercises from the outline | 20,000 / 10,000 | ₹1.86 | ₹11.15 |
-| One tutor answer | 6,000 / 600 | ₹0.22 | ₹1.34 |
+| Generate a path | 3,000 / 6,000 | ₹1.48 | ₹2.30 |
+| Analyse a 30-minute video once | 180,000 / 4,000 | ₹5.94 | ₹13.93 |
+| Notes, quiz, cards and exercises from the outline | 20,000 / 10,000 | ₹2.88 | ₹4.88 |
+| One tutor answer | 6,000 / 600 | ₹0.31 | ₹0.63 |
 
-Which model is good enough is unknown until both are tried on real lessons.
+Flash-Lite is the default. Whether it is good enough is unknown until both are tried on real goals.
+The earlier candidate, gemini-3.1-flash-lite, may be withdrawn from 7 May 2027.
 
 ## Risks to the product itself
 

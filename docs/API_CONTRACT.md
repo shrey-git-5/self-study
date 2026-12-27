@@ -1,6 +1,7 @@
 # API contract
 
-Status: accounts, health and security events are built. The rest is proposed. Once an endpoint is
+Status: everything up to and including Learning is built, except lesson completion and activity. The
+rest is proposed. Once an endpoint is
 built, the OpenAPI document at `/api/schema/` is generated from its code and is the authority.
 
 ## Conventions
@@ -9,7 +10,7 @@ built, the OpenAPI document at `/api/schema/` is generated from its code and is 
 - The session cookie authenticates. `POST`, `PATCH`, `PUT` and `DELETE` need `X-CSRFToken`.
 - Another person's object answers `404`, the same as one that does not exist.
 - Lists return `count`, `next`, `previous` and `results`, with 20 to a page.
-- Unknown and invalid fields are errors, given as `{"field": ["message"]}`. Other errors are
+- Unknown fields are ignored. Invalid fields are errors, given as `{"field": ["message"]}`. Other errors are
   `{"detail": "message", "code": "machine_code"}`.
 
 | Status | Meaning |
@@ -46,15 +47,15 @@ An unfinished sign-in answers `401` and names the pending step.
 | --- | --- | --- |
 | `GET /health/` | Liveness | Built |
 | `GET /account/security-events/` | Recent activity | Built |
-| `GET, PATCH /account/profile/` | Name | Phase 2 |
-| `GET, PATCH /account/defaults/` | Time, language, style, time zone | Phase 3 |
-| `GET /account/usage/` | Generations used and remaining today | Phase 3 |
+| `GET, PATCH /account/profile/` | Name | Built |
+| `GET, PATCH /account/defaults/` | Time, language, style | Built |
+| `GET /account/usage/` | Generations used today, the limit, and whether AI is set up | Built |
 
 ## Jobs
 
 | Method and path | Purpose |
 | --- | --- |
-| `GET /jobs/{id}/` | `status`, `error_code`, and the address of the result when finished |
+| `GET /jobs/{id}/` | `status`, `error_code` and a message for the learner |
 
 Endpoints marked **job** below answer `202` with a job. Where a saved result already exists, they
 answer `200` with it, unless the request has `"regenerate": true`.
@@ -63,14 +64,13 @@ answer `200` with it, unless the request has `"regenerate": true`.
 
 | Method and path | Purpose |
 | --- | --- |
-| `POST /goals/interpret/` | **job** Proposes subject, level and outcome from a sentence. Saves no goal |
-| `GET, POST /goals/` | List, create |
-| `POST /goals/{id}/paths/` | **job** Generates a draft path |
-| `GET /paths/` | My courses, filtered by `status` |
+| `GET, POST /goals/` | List with each goal's current paths and latest job, create |
+| `GET, DELETE /goals/{id}/` | One goal, delete it with its paths |
+| `POST /goals/{id}/paths/` | **job** Generates a draft path, with an optional `change_request`. Replaces any earlier draft |
 | `GET, PATCH, DELETE /paths/{id}/` | Whole path with modules and lessons |
 | `POST /paths/{id}/accept/` | Makes a draft the active path |
-| `GET /paths/{id}/schedule/` | Calculated days and weeks |
-| `POST /paths/{id}/modules/`, `PATCH, DELETE /modules/{id}/` | Edit modules |
+| `GET /paths/{id}/schedule/?start=` | Study days calculated from the learner's own date |
+| `POST /paths/{id}/modules/`, `GET, PATCH, DELETE /modules/{id}/` | Edit modules |
 | `POST /modules/{id}/lessons/`, `GET, PATCH, DELETE /lessons/{id}/` | Edit lessons |
 | `PUT /paths/{id}/order/` | Complete order of modules and lessons. Lists broken dependencies in the reply |
 | `PUT /lessons/{id}/completion/`, `DELETE` the same | Mark complete or not |

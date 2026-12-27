@@ -23,18 +23,18 @@ credentials; the AI budget and search quota; and the accuracy of what learners a
 | Threat | Controls | State |
 | --- | --- | --- |
 | SQL injection | Django ORM only; no raw SQL | Built |
-| Cross-site scripting | React escaping, no raw HTML. AI text is shown as plain text or through a Markdown renderer with HTML disabled and links limited to HTTPS | React built, rest Phase 4 |
+| Cross-site scripting | React escaping, no raw HTML. AI text is shown as plain text or through a Markdown renderer with HTML disabled and links limited to HTTPS | Built: all AI text is plain text |
 | Cross-site request forgery | Token on every change, `SameSite=Lax` cookie | Built |
-| Reading another learner's data | Every query filtered by owner, 404 otherwise. A test for each endpoint with two learners | Pattern built, extended with each endpoint |
+| Reading another learner's data | Every query filtered by owner, 404 otherwise. A test for each endpoint with two learners | Built for every endpoint so far |
 | Session theft | HTTP-only cookie, new identifier at sign-in, learners can end sessions | Built |
 | Password guessing and code abuse | Limits described below | Built |
 | Finding out who has an account | Same replies for known and unknown addresses. Response time is not equalised | Built, timing untested |
 | Requests to internal addresses (SSRF) | The server calls only Google's fixed hosts. It accepts video IDs matching YouTube's format, never a URL to fetch | Phase 3 |
-| Prompt injection | The model has no tools, secrets or access to other learners' data, so a successful injection can only spoil the text of one reply. External text is passed as marked data, and replies must match a schema | Phase 3 |
+| Prompt injection | The model has no tools, secrets or access to other learners' data, so a successful injection can only spoil the text of one reply. External text is passed as marked data, and replies must match a schema | Built for paths. Whether real Gemini ignores hostile goals is untested |
 | Invented videos, answers or timestamps | IDs checked against search results, timestamps against duration, exactly one correct option, sources labelled | Phases 3 and 4 |
 | One learner spoiling shared video outlines | Built only from the video and fixed instructions, never from learner text | Phase 4 |
-| Running up cost | Daily limit per learner, installation spending limit reserved before each call, and a limit set in Google's console | Phase 3 |
-| Leaked keys | Read from `.env` by the backend only, ignored by Git, sent in headers and not in URLs, removed from logs. YouTube key restricted to that API | `.env` built, rest Phase 3 |
+| Running up cost | Daily limit per learner, installation spending limit reserved before each call, and a limit set in Google's console | First two built. The last is for the owner to set |
+| Leaked keys | Read from `.env` by the backend only, ignored by Git, sent in headers and not in URLs, removed from logs. YouTube key restricted to that API | Built for Gemini |
 | Vulnerable packages | Exact lock files. `pip-audit` and `npm audit` before each release | Run by hand |
 | Exposure of the Mac's services | Every port bound to 127.0.0.1, with passwords on PostgreSQL and Redis | Built |
 
@@ -43,8 +43,8 @@ valid schema. Labels, the report button and the learner's judgement are what rem
 
 ### What leaves the Mac
 
-- **Gemini** will receive goals, lesson topics, video links, and tutor questions. It will not
-  receive names or email addresses. On the free tier Google may use this content and people may
+- **Gemini** receives goals and study preferences, and later video links and tutor questions. It does
+  not receive the account's name or email address, unless a learner types them into a goal. On the free tier Google may use this content and people may
   review it.
 - **YouTube** will receive search terms from the server. The embedded player gives Google the
   learner's IP address.

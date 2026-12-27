@@ -29,9 +29,9 @@ YouTube's own player, and to nothing else. Every published port is bound to 127.
 | --- | --- | --- |
 | `accounts` | User, django-allauth customisation | Built |
 | `security` | Authentication log and clean-up | Built |
-| `learning` | Defaults, goals, paths, modules, lessons, progress, schedule, recommendations | Phase 3 |
+| `learning` | Defaults, goals, paths, modules, lessons, schedule. Progress and recommendations to come | Partly built |
 | `videos` | YouTube client, resources, search cache, search quota | Phase 3 |
-| `ai` | Provider interface, jobs, usage, limits | Phase 3 |
+| `ai` | Provider interface, jobs, usage, limits | Built |
 | `study` | Video outlines, notes, flashcards, exercises, tutor | Phase 4 |
 | `assessments` | Quizzes, attempts, results by concept | Phase 4 |
 
@@ -44,6 +44,8 @@ uses `videos` and `ai`; those two know nothing of the others.
 
 ## Generating with AI
 
+Built, with learning paths as the first use.
+
 1. The API validates the request, checks limits and creates a `GenerationJob` in one transaction.
    It answers `202` with the job. A second identical request returns the job already running.
 2. After the transaction commits, Celery receives the job's identifier only.
@@ -54,23 +56,26 @@ uses `videos` and `ai`; those two know nothing of the others.
 6. The client polls the job. A few seconds' delay does not justify a WebSocket server.
 
 An invalid reply is retried once, with the validation errors. Network errors and rate limits are
-retried up to three times with increasing delays. Jobs running for more than 15 minutes are marked
-failed by a scheduled task, so a crashed worker cannot leave one pending for ever.
+tried up to three times with increasing delays. A job unfinished after 15 minutes is marked failed
+the next time anyone starts or checks one, so a crashed worker cannot leave one pending for ever.
+
+The worker uses threads. Jobs mostly wait for the network, and macOS can crash forked processes that
+use it.
 
 ### Provider interface
 
 ```python
 class AIProvider(Protocol):
-    def generate[T: BaseModel](self, request: GenerationRequest, schema: type[T]) -> Generated[T]: ...
+    def generate(self, request: GenerationRequest, schema: type[BaseModel]) -> Reply: ...
 ```
 
-One method, and one implementation, using the `google-genai` SDK. Tests use a second implementation
-that replays recorded replies. The model for each kind of task is a setting.
+One method, and one implementation, using the `google-genai` SDK. Validation happens outside it, so
+every provider is held to the same rules. Tests run the real SDK against a local HTTP server.
 
 ### Limits
 
-Three independent limits are checked before a job starts: jobs per learner per day, a daily
-spending limit for the installation, and videos up to a maximum length. The estimated cost is
+Jobs per learner per day and a daily spending limit for the installation are checked before a job
+starts. A maximum video length joins them in Phase 4. The estimated cost is
 reserved while the spending row is locked, then replaced by the actual cost, so parallel jobs cannot
 together exceed the limit.
 

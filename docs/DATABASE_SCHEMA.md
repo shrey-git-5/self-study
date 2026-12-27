@@ -1,7 +1,7 @@
 # Database schema
 
-Status: `accounts` and `security` are built. The rest is proposed, and each table is created by the
-phase that first uses it.
+Status: `accounts`, `security`, `ai`, and `learning` up to `Lesson` are built. The rest is proposed,
+and each table is created by the work that first uses it.
 
 PostgreSQL 18 through the Django ORM. Primary keys are 64-bit integers, except for
 `GenerationJob`, which uses a UUID. Times are stored in UTC.
@@ -42,9 +42,9 @@ erDiagram
 
 | Table | Main columns | Rules |
 | --- | --- | --- |
-| `LearnerDefaults` | user, daily_minutes, language, style, timezone | One per user. Minutes from 5 to 720 |
-| `Goal` | user, statement, subject, level, outcome, daily_minutes, language, style, target_date | A snapshot, so changing the defaults does not alter old goals |
-| `Path` | user, goal, title, overview, prerequisites, objectives, status, job | Status is draft, active, completed or archived. At most one draft and one active path per goal (partial unique indexes) |
+| `LearnerDefaults` | user, daily_minutes, language, style | One per user. Minutes from 10 to 720. Updated by each new goal |
+| `Goal` | user, statement, level, outcome, daily_minutes, language, style, target_date | A snapshot, so changing the defaults does not alter old goals |
+| `Path` | user, goal, title, overview, prerequisites, objectives, status, job | Status is draft, active or archived. At most one draft and one active path per goal (partial unique indexes) |
 | `Module` | user, path, position, title, summary, objectives, requires | Position unique in the path, checked at commit so that reordering works |
 | `Lesson` | user, module, position, title, kind, description, estimated_minutes, video_query | Kind is lesson, practice, project or assessment. Position unique in the module |
 | `Concept` | path, name | Unique in the path regardless of case. Links questions to topics |
@@ -90,8 +90,8 @@ View counts are not stored.
 
 | Table | Main columns | Rules |
 | --- | --- | --- |
-| `GenerationJob` | id, user, kind, target_id, status, error_code, attempts, created_at, started_at, finished_at | At most one queued or running job per user, kind and target (partial unique index). Index on status and start |
-| `AIUsage` | user, job, model, input_tokens, output_tokens, cost_usd, created_at | Append-only, one row per call, including failures. Survives deletion of the user, without the link |
+| `GenerationJob` | id, user, kind, target_id, parameters, status, error_code, spend, reserved_usd, created_at, finished_at | At most one queued or running job per user, kind and target (partial unique index). Index on status and start |
+| `AIUsage` | user, job, model, input_tokens, output_tokens, cost_usd, created_at | Append-only, one row per answered call, including unusable answers. Survives deletion of the user, without the link |
 | `DailySpend` | day, reserved_usd, spent_usd | One per day, locked while reserving |
 
 Google bills in dollars, so cost is stored in dollars and shown in rupees at a configured rate.

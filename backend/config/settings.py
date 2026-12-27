@@ -6,6 +6,7 @@ startup or leaves protection on.
 """
 
 from datetime import timedelta
+from decimal import Decimal
 from pathlib import Path
 from urllib.parse import quote
 
@@ -44,6 +45,8 @@ INSTALLED_APPS = [
     "allauth.headless",
     "accounts",
     "security",
+    "ai",
+    "learning",
 ]
 
 MIDDLEWARE = [
@@ -265,13 +268,18 @@ SPECTACULAR_SETTINGS = {
     "TITLE": "Self Study API",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    "ENUM_NAME_OVERRIDES": {
+        "JobStatus": "ai.models.GenerationJob.Status",
+        "PathStatus": "learning.models.Path.Status",
+    },
 }
 
 # --- Background jobs ---
 
 CELERY_BROKER_URL = f"{REDIS_URL}/1"
 CELERY_TASK_IGNORE_RESULT = True
-CELERY_TASK_TIME_LIMIT = 300
+# A separate queue lets the browser tests run beside a normal development worker.
+CELERY_TASK_DEFAULT_QUEUE = env.str("CELERY_QUEUE", default="celery")
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 CELERY_TIMEZONE = "UTC"
 CELERY_BEAT_SCHEDULE = {
@@ -285,6 +293,17 @@ CELERY_BEAT_SCHEDULE = {
     },
 }
 SECURITY_EVENT_RETENTION = timedelta(days=180)
+
+# --- AI ---
+
+GEMINI_API_KEY = env.str("GEMINI_API_KEY", default="")
+AI_MODEL = env.str("AI_MODEL", default="gemini-3.5-flash-lite")
+AI_INPUT_USD_PER_MILLION = Decimal(env.str("AI_INPUT_USD_PER_MILLION", default="0.30"))
+AI_OUTPUT_USD_PER_MILLION = Decimal(env.str("AI_OUTPUT_USD_PER_MILLION", default="2.50"))
+AI_DAILY_JOBS_PER_USER = env.int("AI_DAILY_JOBS_PER_USER", default=20)
+AI_DAILY_SPEND_LIMIT_USD = Decimal(env.str("AI_DAILY_SPEND_LIMIT_INR", default="100")) / Decimal(
+    env.str("INR_PER_USD", default="93")
+)
 
 # --- Internationalisation and static files ---
 
