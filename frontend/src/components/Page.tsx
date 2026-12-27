@@ -5,31 +5,24 @@ interface Props {
   intro?: ReactNode;
   /** Buttons for the page as a whole. */
   actions?: ReactNode;
-  /** Stands on the lower edge of the heading. */
-  picture?: ReactNode;
   children: ReactNode;
 }
 
-export function Page({ title, intro, actions, picture, children }: Props) {
+export function Page({ title, intro, actions, children }: Props) {
   useEffect(() => {
     document.title = `${title} · Self Study`;
   }, [title]);
 
-  const buttons = <div className="flex flex-wrap gap-3">{actions}</div>;
   return (
-    <>
-      <div className="border-b-8 border-accent bg-wall">
-        <div className="gutter grid items-end gap-x-12 md:grid-cols-[1fr_auto]">
-          <div className="grid max-w-2xl gap-4 pt-10 pb-10 sm:pt-14">
-            <h1 className="text-4xl leading-none sm:text-5xl">{title}</h1>
-            {intro && <div className="grid gap-3 text-lg leading-snug">{intro}</div>}
-            {actions && picture && buttons}
-          </div>
-          {!picture && actions && <div className="pb-10 max-md:-mt-4">{buttons}</div>}
-          {picture && <div className="w-full pt-2 md:w-80 md:pt-10 lg:w-96">{picture}</div>}
+    <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-10 sm:py-12">
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-x-10 gap-y-5 sm:mb-10">
+        <div className="grid max-w-2xl gap-3">
+          <h1 className="text-4xl leading-tight sm:text-5xl">{title}</h1>
+          {intro && <div className="grid gap-2 text-lg text-muted">{intro}</div>}
         </div>
+        {actions && <div className="flex flex-wrap gap-3">{actions}</div>}
       </div>
-      <div className="gutter py-10 sm:py-14">{children}</div>
-    </>
+      {children}
+    </div>
   );
 }

@@ -4,15 +4,14 @@ import { Link } from "react-router";
 import type { Page as ResultPage } from "../api/auth";
 import { deleteGoal, type Goal, isWorking, listGoals } from "../api/learning";
 import { useLoaded } from "../auth/useLoaded";
-import { BookStack } from "../components/BookStack";
 import { Button } from "../components/Button";
 import { ButtonLink } from "../components/ButtonLink";
 import { ConfirmButton } from "../components/ConfirmButton";
+import { Courtyard } from "../components/Courtyard";
 import { Notice } from "../components/Notice";
 import { Page } from "../components/Page";
-import { EXAMPLES } from "../landing/examples";
 import { duration, plural } from "../learning/format";
-import { summarise } from "../learning/order";
+import { PathBar } from "../learning/PathBar";
 
 const FIRST_STEPS = [
   { title: "Say where you are", detail: "Your goal, your level now and the minutes you have each day." },
@@ -38,17 +37,12 @@ function describe(goal: Goal) {
 function GoalItem({ goal, onDeleted }: { goal: Goal; onDeleted: () => void }) {
   const { path, to, title, detail } = describe(goal);
   return (
-    <li className="group relative flex flex-col">
-      <div className="flex h-56 items-end overflow-hidden rounded-t-[3px] border-b-8 border-accent bg-lamplight px-[14%] group-hover:bg-wall">
-        <div className="w-full">
-          {path && <BookStack modules={path.modules} height={165} />}
-        </div>
-      </div>
-      <div className="flex items-start justify-between gap-6 pt-4">
+    <li className="relative flex flex-col justify-between gap-8 rounded-panel border border-line bg-card p-6 transition-colors hover:border-control">
+      <div className="flex items-start justify-between gap-6">
         <div className="min-w-0">
-          <h2 className="text-3xl leading-tight">
+          <h2 className="text-2xl leading-tight">
             {/* The whole tile opens the path. Delete stays above it. */}
-            <Link to={to} className="after:absolute after:inset-0">
+            <Link to={to} className="after:absolute after:inset-0 after:rounded-panel">
               {title}
             </Link>
           </h2>
@@ -70,6 +64,7 @@ function GoalItem({ goal, onDeleted }: { goal: Goal; onDeleted: () => void }) {
           </ConfirmButton>
         </div>
       </div>
+      {path && <PathBar modules={path.modules} />}
     </li>
   );
 }
@@ -88,17 +83,20 @@ export function Learning() {
 
   if (data?.count === 0) {
     return (
-      <Page
-        title="What do you want to learn?"
-        intro={<p>Describe a goal and you will get an ordered path of modules and lessons to review.</p>}
-        actions={<ButtonLink to="/goals/new">Set your first goal</ButtonLink>}
-        picture={<BookStack modules={summarise(EXAMPLES[0].modules)} height={200} />}
-      >
+      <Page title="Your study space">
+        <section className="relative isolate mb-12 grid content-center gap-5 overflow-hidden rounded-panel bg-sky px-6 pt-8 pb-56 sm:min-h-88 sm:px-10 sm:pb-8">
+          <Courtyard className="absolute right-0 bottom-0 -z-10 h-52 w-full [mask-image:linear-gradient(transparent,black_30%)] sm:h-full sm:w-[62%] sm:[mask-image:linear-gradient(to_right,transparent,black_35%)]" />
+          <h2 className="max-w-sm text-4xl leading-tight sm:text-5xl">What do you want to learn?</h2>
+          <p className="max-w-xs text-lg">Name a topic and get an ordered path to review.</p>
+          <div>
+            <ButtonLink to="/goals/new">Create my first path</ButtonLink>
+          </div>
+        </section>
         <ol className="grid gap-x-12 gap-y-8 md:grid-cols-3">
           {FIRST_STEPS.map(({ title, detail }) => (
             <li key={title}>
-              <h2 className="text-2xl leading-tight">{title}</h2>
-              <p className="mt-1">{detail}</p>
+              <h3 className="font-display text-2xl leading-tight font-medium">{title}</h3>
+              <p className="mt-1 text-muted">{detail}</p>
             </li>
           ))}
         </ol>
@@ -107,10 +105,10 @@ export function Learning() {
   }
 
   return (
-    <Page title="Your learning" actions={<ButtonLink to="/goals/new">New goal</ButtonLink>}>
+    <Page title="My learning" actions={<ButtonLink to="/goals/new">New path</ButtonLink>}>
       {error && <Notice tone="error">{error}</Notice>}
       {!data && !error && <p className="text-muted">Loading</p>}
-      <ul className="grid gap-x-12 gap-y-14 md:grid-cols-2">
+      <ul className="grid gap-6 md:grid-cols-2">
         {data?.results.map((goal) => (
           <GoalItem key={goal.id} goal={goal} onDeleted={onDeleted} />
         ))}

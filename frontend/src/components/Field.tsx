@@ -7,7 +7,7 @@ interface Shared {
 }
 
 const CONTROL =
-  "min-h-11 w-full rounded-control border border-control bg-white px-3 aria-invalid:border-danger";
+  "min-h-11 w-full rounded-control border border-control bg-card px-3.5 aria-invalid:border-danger";
 
 interface ControlProps {
   id: string;

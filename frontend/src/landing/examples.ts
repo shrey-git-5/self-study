@@ -1,7 +1,7 @@
 import type { Lesson, Module } from "../api/learning";
 
 /** Paths written by us for the public site, where they are labelled as examples. */
-interface Example {
+export interface Example {
   subject: string;
   goal: string;
   modules: Module[];
@@ -29,118 +29,146 @@ const modules = (drafts: ModuleDraft[]): Module[] =>
 
 export const EXAMPLES: [Example, ...Example[]] = [
   {
-    subject: "SQL interview",
-    goal: "Pass a SQL interview",
+    subject: "Architecture",
+    goal: "Read and draw a floor plan",
     modules: modules([
       [
-        "Reading a table",
-        "Pick columns, filter rows and sort the result.",
+        "How a plan is drawn",
+        "What a plan shows, what it leaves out and how scale works.",
         [],
         [
-          ["Select, where and order by", 40],
-          ["Missing values and how they behave", 25],
-          ["Ten questions about one table", 45, "practice"],
+          ["Walls, doors and windows as symbols", 35],
+          ["Scale and dimensions", 40],
+          ["Measure one room at home", 45, "practice"],
         ],
       ],
       [
-        "Joining tables",
-        "Combine tables and predict how many rows come back.",
+        "How people move through it",
+        "Follow the routes, and see which rooms are public or private.",
         [1],
         [
-          ["Inner and left joins", 45],
-          ["Joins that multiply rows", 35],
-          ["Customers who never ordered", 50, "practice"],
+          ["Circulation and thresholds", 40],
+          ["Trace the routes in three houses", 50, "practice"],
         ],
       ],
       [
-        "Grouping and totals",
-        "Count, sum and average by group, then filter the groups.",
+        "Structure and materials",
+        "Tell which walls hold the building up, and what they are made of.",
         [1],
         [
-          ["Group by and having", 40],
-          ["Monthly sales report", 50, "practice"],
+          ["Load-bearing walls and frames", 45],
+          ["Brick, stone, timber and concrete", 45],
         ],
       ],
       [
-        "Queries inside queries",
-        "Break a hard question into named steps.",
-        [2, 3],
+        "Light and climate",
+        "Why a room faces the way it does.",
+        [2],
         [
-          ["Subqueries", 35],
-          ["Common table expressions", 35],
-          ["Second highest salary, three ways", 40, "practice"],
+          ["Sun, wind and orientation", 40],
+          ["Compare a courtyard house with a flat", 45, "practice"],
         ],
       ],
       [
-        "Window functions",
-        "Rank rows and compare each one with its neighbours.",
-        [3],
-        [
-          ["Row number, rank and dense rank", 45],
-          ["Running totals and lag", 45],
-          ["Streaks and gaps", 60, "practice"],
-        ],
-      ],
-      [
-        "Mock interviews",
-        "Answer aloud, against the clock.",
-        [4, 5],
-        [
-          ["Explain your query out loud", 30],
-          ["Two timed interviews", 120, "assessment"],
-        ],
+        "Draw your own plan",
+        "Plan a small home on a real plot, then explain each choice.",
+        [3, 4],
+        [["A home of 60 square metres", 180, "project"]],
       ],
     ]),
   },
   {
-    subject: "Python for spending",
-    goal: "Analyse my spending with Python",
+    subject: "Political science",
+    goal: "Compare how India and the United States share power",
     modules: modules([
       [
-        "First programs",
-        "Run Python and store numbers and text.",
+        "What federalism means",
+        "Why some countries divide power between levels of government.",
         [],
         [
-          ["Install Python and run a file", 30],
-          ["Variables and types", 45],
-          ["A tip calculator", 40, "practice"],
+          ["Unitary and federal states", 40],
+          ["Reading: how to read a constitution", 45],
         ],
       ],
       [
-        "Decisions and loops",
-        "Make a program choose, and repeat itself.",
+        "India's division of powers",
+        "The three lists, the states and the role of the centre.",
         [1],
         [
-          ["If, elif and else", 35],
-          ["For loops over a list", 45],
-          ["Sort expenses into categories", 60, "practice"],
+          ["Union, State and Concurrent Lists", 50],
+          ["Governors and President's rule", 45],
+          ["Who decides? Sort twelve policies", 40, "practice"],
         ],
       ],
       [
-        "Working with files",
-        "Read a bank export and clean it up.",
-        [2],
+        "Power in the United States",
+        "Listed powers, reserved powers and the courts.",
+        [1],
         [
-          ["Reading a CSV file", 40],
-          ["Dates and amounts as text", 45],
+          ["Congress and the states", 45],
+          ["How the Supreme Court settles disputes", 45],
         ],
       ],
       [
-        "Tables with pandas",
-        "Filter, group and total thousands of rows.",
+        "Comparing the two",
+        "Build an argument instead of a list of differences.",
+        [2, 3],
+        [
+          ["Choosing points of comparison", 35],
+          ["Outline a comparative answer", 60, "practice"],
+        ],
+      ],
+      [
+        "Write it",
+        "One timed essay, marked against your own outline.",
+        [4],
+        [["Essay under exam conditions", 90, "assessment"]],
+      ],
+    ]),
+  },
+  {
+    subject: "Organic chemistry",
+    goal: "Predict the products of substitution reactions",
+    modules: modules([
+      [
+        "Bonds and electrons",
+        "See where electrons sit, and where they want to go.",
+        [],
+        [
+          ["Polarity and electronegativity", 40],
+          ["Curved arrows", 45],
+          ["Draw fifteen arrows", 40, "practice"],
+        ],
+      ],
+      [
+        "Shapes of molecules",
+        "Why left and right-handed molecules behave differently.",
+        [1],
+        [
+          ["Tetrahedral carbon and chirality", 50],
+          ["Build models and label them", 45, "practice"],
+        ],
+      ],
+      [
+        "One step or two",
+        "How SN1 and SN2 reactions differ.",
+        [1, 2],
+        [
+          ["The SN2 reaction", 45],
+          ["The SN1 reaction", 45],
+          ["Follow the stereochemistry", 50, "practice"],
+        ],
+      ],
+      [
+        "What decides the route",
+        "Weigh the carbon, the nucleophile and the solvent.",
         [3],
         [
-          ["Data frames", 50],
-          ["Group by month and category", 55],
-          ["Charts", 40],
+          ["Four factors to check", 50],
+          ["Predict twenty products", 75, "practice"],
         ],
       ],
-      [
-        "Your spending report",
-        "One script that turns an export into a report.",
-        [4],
-        [["Build the report", 180, "project"]],
-      ],
+      ["Exam questions", "Past-paper style problems against the clock.", [4], [["Two timed sets", 90, "assessment"]]],
     ]),
   },
   {

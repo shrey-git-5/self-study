@@ -136,10 +136,15 @@ Node.js or uv was found, and nothing was listening on the ports this project use
 The landing page is at `/`, outside the session provider, so it needs no request to the server and
 still opens when the server is down. Everything else waits for the session.
 
-The look is a study room: a marigold wall, cloth-bound books and a dark desk. Colours, type and
-spacing are defined once in `frontend/src/styles.css`. The recurring picture, `BookStack`, is drawn
-from data: one book for each module, first module at the bottom, thickness by study time. A module
-keeps its colour in the stack, the list, the editor and the weekly plan (`learning/books.ts`).
+The look is warm cream, forest green and sage, with one recurring picture: a study courtyard.
+Colours, type and motion are defined once in `frontend/src/styles.css`. Amber is for decoration,
+because it is too light for text; `amber-ink` is the readable version. A module keeps its colour in
+the list, the editor and the weekly plan (`learning/tints.ts`).
+
+The picture is the owner's artwork, cut into layers so that the ivy and the water can move
+(`components/Courtyard.tsx`, `src/art`). It carries across from the public site to sign-in through
+the browser's view transitions. Motion is CSS only, and all of it stops when the device asks for
+reduced motion. The picture stays off pages where people read or work.
 
 The public site uses paths we wrote (`landing/examples.ts`) and says that they are examples. It shows
 no learner numbers, reviews or features as available before they exist. When a feature listed under

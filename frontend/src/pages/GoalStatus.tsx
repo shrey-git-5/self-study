@@ -11,15 +11,15 @@ import { useGoal } from "../learning/useGoal";
 
 const SLOW_QUEUE_MS = 20_000;
 
-/** Books being put down one after another, while there is no real path to show. */
-function GrowingStack() {
+/** Lines being drawn one after another, while there is no real path to show. */
+function Drafting() {
   return (
-    <div className="grid motion-reduce:hidden" aria-hidden="true">
-      {["bg-accent", "bg-teal", "bg-vermilion"].map((cover, index) => (
+    <div className="grid max-w-md gap-3" aria-hidden="true">
+      {["w-full bg-accent", "w-4/5 bg-amber", "w-3/5 bg-accent"].map((line, index) => (
         <span
-          key={cover}
-          className={`h-11 animate-place rounded-[3px] ${cover}`}
-          style={{ animationDelay: `${(2 - index) * 0.3}s` }}
+          key={line}
+          className={`h-2.5 origin-left animate-fill rounded-full ${line}`}
+          style={{ animationDelay: `${index * 0.3}s` }}
         />
       ))}
     </div>
@@ -36,7 +36,8 @@ function Working({ goal }: { goal: Goal }) {
   }, [queued]);
 
   return (
-    <output className="grid max-w-xl gap-3">
+    <output className="grid max-w-xl gap-6">
+      <Drafting />
       <p className="text-lg">Planning your path. This can take a minute or two, and you can leave this page.</p>
       {queued && slow && (
         <p className="text-muted">
@@ -84,7 +85,7 @@ function Status({ id }: { id: number }) {
   if (path && !working && !failure) return <Navigate to={`/paths/${path.id}`} replace />;
 
   return (
-    <Page title={goal.statement} picture={working && <GrowingStack />}>
+    <Page title={goal.statement}>
       {working ? (
         <Working goal={goal} />
       ) : (

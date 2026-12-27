@@ -44,10 +44,10 @@ export function SignIn({ notice }: { notice?: string }) {
       </form>
       <GoogleButton />
       <p className="flex justify-between text-base">
-        <Link to="/sign-up" className="text-accent underline underline-offset-4">
+        <Link to="/sign-up" viewTransition className="text-accent underline underline-offset-4">
           Create an account
         </Link>
-        <Link to="/forgot-password" className="text-accent underline underline-offset-4">
+        <Link to="/forgot-password" viewTransition className="text-accent underline underline-offset-4">
           Forgot password
         </Link>
       </p>

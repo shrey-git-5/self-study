@@ -1,9 +1,9 @@
 import type { ComponentProps } from "react";
 
 const VARIANTS = {
-  primary: "px-4 bg-accent text-white hover:bg-accent-strong active:bg-accent-strong",
-  secondary: "px-4 border border-control bg-white text-ink hover:bg-surface",
-  danger: "px-4 bg-danger text-white hover:bg-danger-strong",
+  primary: "px-5 bg-accent text-white hover:bg-accent-strong active:bg-accent-strong",
+  secondary: "px-5 border border-control bg-card text-ink hover:bg-sage",
+  danger: "px-5 bg-danger text-white hover:bg-danger-strong",
   text: "text-accent underline underline-offset-4 hover:text-accent-strong",
 };
 export type ButtonVariant = keyof typeof VARIANTS;

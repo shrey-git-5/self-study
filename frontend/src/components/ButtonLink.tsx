@@ -9,5 +9,5 @@ interface Props extends ComponentProps<typeof Link> {
 
 /** Looks like a button, for actions that only go to another page. */
 export function ButtonLink({ variant = "primary", className = "", ...props }: Props) {
-  return <Link {...props} className={buttonClass(variant, className)} />;
+  return <Link viewTransition {...props} className={buttonClass(variant, className)} />;
 }

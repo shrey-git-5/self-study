@@ -1,6 +1,8 @@
 import { createContext, type ReactNode, use, useCallback, useEffect, useMemo, useState } from "react";
+import { useLocation } from "react-router";
 
 import { type AuthState, getSession } from "../api/auth";
+import { AuthFrame } from "../components/AuthLayout";
 import { FullPageMessage } from "../components/FullPageMessage";
 
 interface SessionContextValue extends AuthState {
@@ -15,6 +17,7 @@ const SessionContext = createContext<SessionContextValue | null>(null);
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<(AuthState & { notice: string | null }) | null>(null);
   const [failed, setFailed] = useState(false);
+  const { pathname } = useLocation();
 
   const update = useCallback((next: AuthState, notice?: string) => {
     setState({ ...next, notice: notice ?? null });
@@ -45,6 +48,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       />
     );
   }
+  // Keeps the picture in place on the way from the public site to these two pages.
+  if (!value && ["/sign-in", "/sign-up"].includes(pathname)) return <AuthFrame />;
   if (!value) return <FullPageMessage title="Loading" />;
   return <SessionContext value={value}>{children}</SessionContext>;
 }

@@ -1,10 +1,10 @@
 import { useState } from "react";
 
 import type { Module } from "../api/learning";
-import { cloth } from "../learning/books";
 import { duration } from "../learning/format";
 import { MoveButtons } from "../learning/MoveButtons";
 import { moveModule, summarise } from "../learning/order";
+import { Step } from "../learning/Step";
 
 /** Reorders an example in the browser only. The real editor saves each change. */
 export function OrderDemo({ modules: initial }: { modules: Module[] }) {
@@ -21,11 +21,7 @@ export function OrderDemo({ modules: initial }: { modules: Module[] }) {
         return (
           <li key={module.id} className="border-t border-line py-3 last:border-b">
             <div className="flex items-center gap-4">
-              <span
-                className={`grid size-10 shrink-0 place-items-center rounded-[3px] font-display text-xl font-extrabold ${cloth(module.id - 1).cover}`}
-              >
-                {index + 1}
-              </span>
+              <Step index={index} />
               <p className="min-w-0 flex-1 leading-tight font-semibold">
                 {module.title}
                 <span className="block text-base font-normal text-muted">
@@ -41,7 +37,7 @@ export function OrderDemo({ modules: initial }: { modules: Module[] }) {
             </div>
             <div aria-live="polite">
               {early.length > 0 && (
-                <p className="mt-2 ml-14 text-danger">
+                <p className="mt-2 ml-15 text-danger">
                   Builds on {early.map(({ title }) => `"${title}"`).join(" and ")}, which now comes
                   later.
                 </p>

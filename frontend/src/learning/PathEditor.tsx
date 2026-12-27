@@ -19,10 +19,10 @@ import { Button } from "../components/Button";
 import { ConfirmButton } from "../components/ConfirmButton";
 import { Field, Select, TextArea } from "../components/Field";
 import { Notice } from "../components/Notice";
-import { cloth } from "./books";
 import { duration } from "./format";
 import { MoveButtons } from "./MoveButtons";
 import { moveLesson, moveModule } from "./order";
+import { Step } from "./Step";
 
 interface FormProps {
   onDone: () => void;
@@ -39,7 +39,7 @@ function EditForm({
   children: ReactNode;
 }) {
   return (
-    <form onSubmit={submit.onSubmit} className="my-3 grid max-w-xl gap-4 bg-surface p-4">
+    <form onSubmit={submit.onSubmit} className="my-3 grid max-w-xl gap-4 rounded-panel border border-line bg-card p-5">
       {submit.error && !submit.error.errors[0]?.param && (
         <Notice tone="error">{submit.error.message}</Notice>
       )}
@@ -173,12 +173,8 @@ export function PathEditor({ path, onSaved }: Props) {
               <ModuleForm pathId={path.id} module={module} onDone={close} onSaved={onSaved} />
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-x-4">
-                <h3 className="flex items-center gap-3 font-display text-2xl font-bold">
-                  <span
-                    className={`grid size-9 shrink-0 place-items-center rounded-[3px] text-xl ${cloth(index).cover}`}
-                  >
-                    {index + 1}
-                  </span>
+                <h3 className="flex items-center gap-3 font-display text-2xl font-medium">
+                  <Step index={index} />
                   {module.title}
                 </h3>
                 <div className="flex items-center gap-4 text-base">

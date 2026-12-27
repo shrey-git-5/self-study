@@ -257,7 +257,7 @@ function resetTime(): string {
 
 export function Account({ user }: { user: User }) {
   return (
-    <PageLayout title="Account" intro={user.email}>
+    <PageLayout title="Settings" intro={user.email}>
       <ProfileSection />
       <SignInMethods user={user} />
       <ActiveSessions />

@@ -7,7 +7,7 @@ interface Props {
 }
 
 const BUTTON =
-  "grid size-11 place-items-center rounded-control text-accent hover:bg-surface disabled:cursor-not-allowed disabled:opacity-30";
+  "grid size-11 place-items-center rounded-control text-accent hover:bg-sage disabled:cursor-not-allowed disabled:opacity-30";
 
 function Arrow({ down = false }: { down?: boolean }) {
   return (

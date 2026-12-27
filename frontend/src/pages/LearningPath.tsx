@@ -13,17 +13,15 @@ import {
   type Schedule,
 } from "../api/learning";
 import { useSubmit } from "../auth/useSubmit";
-import { BookStack } from "../components/BookStack";
 import { Button } from "../components/Button";
 import { ConfirmButton } from "../components/ConfirmButton";
 import { TextArea } from "../components/Field";
 import { Notice } from "../components/Notice";
 import { Page } from "../components/Page";
-import { cloth } from "../learning/books";
 import { calendarDate, duration, plural } from "../learning/format";
 import { ModuleDetails } from "../learning/ModuleDetails";
-import { summarise } from "../learning/order";
 import { PathEditor } from "../learning/PathEditor";
+import { tint } from "../learning/tints";
 
 interface Loaded {
   path: Path;
@@ -51,7 +49,7 @@ function Timing({ path, schedule }: { path: Path; schedule: Schedule }) {
   const { finishes_on, total_minutes, days } = schedule;
   if (!finishes_on) return null;
   return (
-    <p className="font-semibold">
+    <p className="text-ink">
       {duration(total_minutes)} in all. At {path.goal.daily_minutes} minutes every day, you would
       finish on {calendarDate(finishes_on)}, after {plural(days.length, "day")}.
     </p>
@@ -74,7 +72,7 @@ function BrokenDependencies({ path }: { path: Path }) {
   if (path.broken_dependencies.length === 0) return null;
   const titles = new Map(path.modules.map((module) => [module.id, module.title]));
   return (
-    <output className="grid gap-1 rounded-control bg-surface px-3 py-2.5 text-base">
+    <output className="grid gap-1 rounded-control bg-honey px-4 py-3 text-base">
       {path.broken_dependencies.map(({ module, requires }) => (
         <p key={`${module}-${requires}`}>
           "{titles.get(module)}" now comes before "{titles.get(requires)}", which it builds on.
@@ -87,7 +85,7 @@ function BrokenDependencies({ path }: { path: Path }) {
 function WeekPlan({ path, schedule }: { path: Path; schedule: Schedule }) {
   const lessons = new Map(
     path.modules.flatMap((module, index) =>
-      module.lessons.map((lesson) => [lesson.id, { title: lesson.title, cover: cloth(index).cover }]),
+      module.lessons.map((lesson) => [lesson.id, { title: lesson.title, cover: tint(index) }]),
     ),
   );
   const weeks = Array.from({ length: Math.ceil(schedule.days.length / 7) }, (_, week) =>
@@ -115,7 +113,7 @@ function WeekPlan({ path, schedule }: { path: Path; schedule: Schedule }) {
                       <li
                         key={lesson_id}
                         title={label}
-                        className={`min-w-0 truncate rounded-[3px] px-3 py-2 leading-snug ${lesson?.cover}`}
+                        className={`min-w-0 truncate rounded-control px-3 py-2 leading-snug ${lesson?.cover}`}
                         style={{ flex: `${minutes} 1 0` }}
                       >
                         {label}
@@ -140,7 +138,7 @@ function ChangeRequest({ path, onDone }: { path: Path; onDone: () => void }) {
     await navigate(`/goals/${path.goal.id}`);
   });
   return (
-    <form onSubmit={submit.onSubmit} className="mb-8 grid max-w-xl gap-4 bg-surface p-4">
+    <form onSubmit={submit.onSubmit} className="mb-8 grid max-w-xl gap-4 rounded-panel border border-line bg-card p-5">
       {submit.error && <Notice tone="error">{submit.error.message}</Notice>}
       <TextArea
         label="What should be different? (optional)"
@@ -225,7 +223,6 @@ function PathPage({ path, schedule, reload }: { path: Path; schedule: Schedule; 
           <Timing path={path} schedule={schedule} />
         </>
       }
-      picture={<BookStack modules={summarise(path.modules)} height={250} labelled linked={!editing} />}
       actions={
         editing ? (
           <Button onClick={() => setMode("read")}>Finish editing</Button>
@@ -284,7 +281,7 @@ function PathPage({ path, schedule, reload }: { path: Path; schedule: Schedule; 
             </ol>
             {schedule.days.length > 0 && (
               <section className="mt-10">
-                <h2 className="text-4xl leading-none">Week by week</h2>
+                <h2 className="text-4xl leading-tight">Week by week</h2>
                 <p className="mt-2 mb-6 text-muted">
                   Counted from today, studying {path.goal.daily_minutes} minutes every day.
                 </p>

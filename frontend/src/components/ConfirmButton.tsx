@@ -26,7 +26,7 @@ export function ConfirmButton({ question, confirmLabel, onConfirm, ...button }: 
       <dialog
         ref={dialog}
         aria-labelledby={questionId}
-        className="m-auto max-w-sm rounded-control border border-line p-6 text-ink backdrop:bg-ink/40"
+        className="m-auto max-w-sm rounded-panel border border-line bg-card p-6 text-ink backdrop:bg-ink/40"
       >
         <div className="grid gap-5">
           <p id={questionId}>{question}</p>

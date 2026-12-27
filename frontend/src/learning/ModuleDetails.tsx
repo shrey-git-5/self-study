@@ -1,20 +1,16 @@
 import { LESSON_KINDS, type Module } from "../api/learning";
-import { cloth } from "./books";
 import { duration } from "./format";
+import { Step } from "./Step";
 
 export function ModuleDetails({ module, index }: { module: Module; index: number }) {
   const minutes = module.lessons.reduce((sum, lesson) => sum + lesson.estimated_minutes, 0);
   return (
     <li id={`module-${module.id}`} className="border-t border-line py-8 first:border-t-0 first:pt-0">
       <div className="flex items-start gap-4">
-        <span
-          className={`grid size-12 shrink-0 place-items-center rounded-[3px] font-display text-2xl font-extrabold shadow-[inset_0_-4px_0_rgb(38_18_31/0.16)] ${cloth(index).cover}`}
-        >
-          {index + 1}
-        </span>
+        <Step index={index} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline justify-between gap-x-6">
-            <h3 className="font-display text-3xl leading-tight font-bold">{module.title}</h3>
+            <h3 className="font-display text-2xl leading-tight font-medium sm:text-3xl">{module.title}</h3>
             <span className="text-muted">{duration(minutes)}</span>
           </div>
           {module.summary && <p className="mt-1 max-w-2xl">{module.summary}</p>}

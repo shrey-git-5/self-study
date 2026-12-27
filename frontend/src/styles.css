@@ -1,43 +1,77 @@
 @import "tailwindcss";
-@import "@fontsource-variable/sofia-sans";
-@import "@fontsource-variable/sofia-sans-condensed";
+@import "@fontsource-variable/figtree";
+@import "@fontsource-variable/newsreader/opsz.css";
 
 @theme {
-  --font-sans: "Sofia Sans Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Sofia Sans Condensed Variable", "Arial Narrow", ui-sans-serif, sans-serif;
+  --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Newsreader Variable", Georgia, "Times New Roman", serif;
 
   --color-*: initial;
   --color-white: #fff;
-  --color-ink: #26121f;
-  --color-muted: #6a5663;
-  --color-line: #e4dade;
-  --color-control: #8f7c88;
-  --color-surface: #fbf6ee;
-  --color-accent: #5a1846;
-  --color-accent-strong: #3f0f31;
-  --color-danger: #b3261e;
-  --color-danger-strong: #8a1a14;
-  --color-danger-surface: #fcefec;
+  --color-paper: #f9f6ee;
+  --color-card: #fffdf9;
+  --color-ink: #20372d;
+  --color-muted: #526359;
+  --color-accent: #316652;
+  --color-accent-strong: #214c3d;
+  --color-sage: #e0ead8;
+  --color-line: #e4e2d8;
+  --color-control: #7f8d80;
+  /* Decoration only. Amber words use amber-ink, which is dark enough to read. */
+  --color-amber: #c78c42;
+  --color-amber-ink: #8a5a1c;
+  /* The sky of the courtyard picture. */
+  --color-sky: #fae6cd;
+  /* With sage, these tell modules apart. */
+  --color-honey: #f3e3c6;
+  --color-dew: #cfe0d8;
+  --color-clay: #ecdccb;
+  --color-danger: #a8321f;
+  --color-danger-strong: #832415;
+  --color-danger-surface: #faece6;
 
-  /* The study room: a marigold wall and cloth-bound books. */
-  --color-wall: #f7bf3b;
-  --color-lamplight: #fbd678;
-  --color-vermilion: #c93f1f;
-  --color-teal: #17626b;
-  --color-blush: #f6c3b2;
-  --color-paper: #fff4dc;
+  --radius-control: 10px;
+  --radius-panel: 16px;
 
-  --radius-control: 5px;
+  --animate-rise: rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-drift: drift 24s ease-in-out infinite alternate;
+  --animate-sway: sway 7s ease-in-out infinite alternate;
+  --animate-ripple: ripple 5s ease-in-out infinite alternate;
+  --animate-fill: fill 2.4s ease-out infinite both;
 
-  --animate-place: place 2.4s ease-out infinite both;
-  @keyframes place {
-    0% {
+  @keyframes rise {
+    from {
       opacity: 0;
-      transform: translateY(-1.5rem);
+      transform: translateY(1.25rem);
     }
-    20%,
+  }
+  @keyframes drift {
+    to {
+      transform: scale(1.035);
+    }
+  }
+  @keyframes sway {
+    from {
+      transform: rotate(-0.7deg);
+    }
+    to {
+      transform: rotate(0.9deg);
+    }
+  }
+  @keyframes ripple {
+    from {
+      transform: translateX(-0.8%) scaleY(0.97);
+    }
+    to {
+      transform: translateX(0.8%) scaleY(1.03);
+    }
+  }
+  @keyframes fill {
+    0% {
+      transform: scaleX(0);
+    }
+    40%,
     85% {
-      opacity: 1;
       transform: none;
     }
     100% {
@@ -52,16 +86,16 @@
   }
 
   body {
-    @apply bg-white font-sans text-[1.0625rem] text-ink antialiased;
+    @apply bg-paper font-sans text-[1.0625rem] text-ink antialiased;
   }
 
   h1,
   h2 {
-    @apply font-display font-extrabold tracking-[-0.01em] text-balance;
+    @apply font-display font-medium tracking-[-0.02em] text-balance;
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 3px solid var(--color-amber-ink);
     outline-offset: 2px;
   }
 
@@ -75,8 +109,35 @@
       scroll-behavior: smooth;
     }
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after,
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}
+
+/* The courtyard moves from one page to the next instead of being replaced. */
+::view-transition-group(courtyard) {
+  animation-duration: 0.6s;
+  animation-timing-function: cubic-bezier(0.3, 0.7, 0.2, 1);
 }
 
 @utility gutter {
   @apply mx-auto w-full max-w-6xl px-5 sm:px-8;
+}
+
+/* Rises into place as it is scrolled to. Where that is not supported, it is simply there. */
+@utility reveal {
+  @supports (animation-timeline: view()) {
+    animation: rise linear both;
+    animation-timeline: view();
+    animation-range: entry 5% entry 45%;
+  }
 }

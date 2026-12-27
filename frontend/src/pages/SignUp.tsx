@@ -63,7 +63,7 @@ export function SignUp() {
       <GoogleButton />
       <p className="text-base">
         Already registered?{" "}
-        <Link to="/sign-in" className="text-accent underline underline-offset-4">
+        <Link to="/sign-in" viewTransition className="text-accent underline underline-offset-4">
           Sign in
         </Link>
       </p>

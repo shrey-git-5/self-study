@@ -2,35 +2,35 @@ import { type ReactNode, useEffect, useState } from "react";
 import { Link } from "react-router";
 
 import { LANGUAGES } from "../api/learning";
-import { BookStack } from "../components/BookStack";
 import { ButtonLink } from "../components/ButtonLink";
-import { Desk } from "../components/Desk";
+import { Courtyard } from "../components/Courtyard";
+import { Icon } from "../components/Icon";
 import { Logo } from "../components/Logo";
+import { AREAS } from "../learning/areas";
 import { ModuleDetails } from "../learning/ModuleDetails";
-import { summarise } from "../learning/order";
 import { EXAMPLES } from "./examples";
 import { OrderDemo } from "./OrderDemo";
-import { PaceDemo } from "./PaceDemo";
+import { Planner } from "./Planner";
 
 const SECTIONS = [
-  { id: "plan", label: "Your plan" },
-  { id: "order", label: "Your changes" },
+  { id: "plan", label: "How it works" },
+  { id: "subjects", label: "Subjects" },
   { id: "next", label: "What is coming" },
   { id: "questions", label: "Questions" },
 ];
 
 const NEXT = [
   {
-    title: "Videos for each module",
-    detail: "Real YouTube lessons, found for your level and played in YouTube's own player.",
+    title: "Lessons in one place",
+    detail: "Videos from YouTube, readings with their sources, and exercises that suit the subject.",
   },
   {
-    title: "A place to study",
-    detail: "Lessons you can mark as done, and progress counted only from what you finish.",
+    title: "A record of your work",
+    detail: "Pick up where you stopped. Progress counts only what you finish.",
   },
   {
-    title: "Notes, quizzes and flashcards",
-    detail: "Made when you ask for them, from the lesson you are on.",
+    title: "Help while you study",
+    detail: "Ask for a simpler explanation, another example or a quick check of what you know.",
   },
 ];
 
@@ -38,34 +38,89 @@ const QUESTIONS = [
   {
     question: "What do I need to start?",
     answer:
-      "An email address and a goal. You also choose your level now, the minutes you have each day, a language and whether you prefer practice or theory.",
+      "An email address and something you want to learn. You also choose your level now, the time you have each day and a language.",
+  },
+  {
+    question: "Does it work for every subject?",
+    answer:
+      "You can ask for any subject. The plan will be better for some than for others, so every path starts as a draft that you read and change before you use it.",
   },
   {
     question: "Who writes the path?",
     answer:
-      "Google's Gemini drafts it from your answers. It can be wrong, so every path starts as a draft. You read it, change it and decide whether to use it.",
+      "Google's Gemini drafts it from your answers. It can be wrong. If you follow a set syllabus, check the draft against it.",
   },
   {
     question: "What is sent to the AI service?",
     answer:
-      "Your goal and the choices you made with it. Your name and email address are not sent.",
+      "What you want to learn and the choices you made with it. Your name and email address are not sent.",
   },
   {
     question: "Can I study in my own language?",
     answer: `You can ask for a path in any of these: ${Object.values(LANGUAGES).join(", ")}.`,
   },
-  {
-    question: "What if a goal turns out too big?",
-    answer:
-      "If the path runs past the date you set, you are told, with the daily minutes it would take to finish in time. You can then remove lessons or ask for a shorter version.",
-  },
 ];
 
 function Heading({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="grid content-start gap-4">
-      <h2 className="text-4xl leading-none sm:text-5xl">{title}</h2>
-      <p className="max-w-lg text-lg leading-snug">{children}</p>
+    <div className="grid max-w-xl content-start gap-4">
+      <h2 className="text-4xl leading-[1.08] sm:text-5xl">{title}</h2>
+      <p className="text-lg text-muted">{children}</p>
+    </div>
+  );
+}
+
+function Hero() {
+  return (
+    <div className="relative isolate bg-sky pb-72 sm:pb-80 lg:min-h-[52rem] lg:pb-0">
+      <Courtyard
+        shared
+        focus={0.9}
+        className="absolute inset-0 -z-10 max-lg:top-auto max-lg:h-[26rem] max-lg:[mask-image:linear-gradient(transparent,black_35%)]"
+      />
+      <header className="gutter py-4">
+        <div className="flex items-center gap-x-6 rounded-panel bg-card/95 py-2 pr-2 pl-4">
+          <Logo />
+          <nav aria-label="Main" className="ml-auto hidden gap-7 lg:flex">
+            {SECTIONS.map(({ id, label }) => (
+              <a key={id} href={`#${id}`} className="py-2 font-medium hover:text-accent">
+                {label}
+              </a>
+            ))}
+          </nav>
+          <div className="flex items-center gap-x-5 max-lg:ml-auto lg:ml-2">
+            <Link to="/sign-in" viewTransition className="py-2.5 font-semibold hover:text-accent max-sm:pr-3">
+              Sign in
+            </Link>
+            <ButtonLink to="/sign-up" className="max-sm:hidden">
+              Create an account
+            </ButtonLink>
+          </div>
+        </div>
+      </header>
+      <div className="gutter pt-10 sm:pt-16 lg:pt-20">
+        <div className="grid max-w-xl animate-rise gap-6">
+          <h1 className="text-[clamp(3.75rem,8vw,6.5rem)] leading-[0.95] tracking-[-0.035em]">
+            Learn with direction.
+          </h1>
+          <p className="max-w-md text-xl leading-relaxed">
+            Choose anything you want to understand, from organic chemistry to pottery. Get a path
+            in the right order, planned around the time you have.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <ButtonLink to="/sign-up" className="min-h-13 px-6 text-lg">
+              Create my learning path
+              <Icon name="arrow" className="size-5" />
+            </ButtonLink>
+            <a
+              href="#plan"
+              className="inline-flex min-h-13 items-center rounded-control border border-control bg-card px-6 text-lg font-semibold hover:bg-sage"
+            >
+              Try an example
+            </a>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -75,168 +130,129 @@ export function Landing() {
   const firstModule = example.modules[0];
 
   useEffect(() => {
-    document.title = "Self Study: learn in the right order";
+    document.title = "Self Study: learn with direction";
   }, []);
 
   return (
     <>
-      <div className="border-b-[1.75rem] border-accent bg-wall">
-        <header className="gutter flex flex-wrap items-center gap-x-8 gap-y-1 py-5">
-          <Logo />
-          <nav aria-label="Main" className="mr-auto hidden gap-7 md:flex">
-            {SECTIONS.map(({ id, label }) => (
-              <a key={id} href={`#${id}`} className="py-2 font-medium hover:underline">
-                {label}
-              </a>
-            ))}
-          </nav>
-          <Link to="/sign-in" className="ml-auto py-2.5 font-medium hover:underline md:ml-0">
-            Sign in
-          </Link>
-          <ButtonLink to="/sign-up" className="max-sm:hidden">
-            Create an account
-          </ButtonLink>
-        </header>
-
-        <div className="gutter grid items-end gap-x-10 lg:grid-cols-[1fr_1.15fr]">
-          <div className="grid gap-6 pt-10 pb-10 lg:self-center lg:pt-6 lg:pb-16">
-            <h1 className="text-6xl leading-[0.92] sm:text-7xl xl:text-[5.5rem]">
-              Learn anything, in the right order.
-            </h1>
-            <p className="max-w-md text-xl leading-snug">
-              Say what you want to be able to do and how long you have each day. Self Study plans
-              the modules, the lessons and the date you will finish.
-            </p>
-            <div>
-              <ButtonLink to="/sign-up" className="min-h-13 px-6 text-lg">
-                Plan my first path
-              </ButtonLink>
-            </div>
-          </div>
-          <div>
-            <fieldset className="mb-6 flex flex-wrap gap-x-5 lg:mb-2">
-              <legend className="float-left mr-5 py-1.5">Examples</legend>
-              {EXAMPLES.map((choice) => (
-                <label
-                  key={choice.goal}
-                  className="cursor-pointer border-b-2 border-transparent py-1.5 font-medium has-checked:border-ink has-focus-visible:outline-2"
-                >
-                  <input
-                    type="radio"
-                    name="example"
-                    className="sr-only"
-                    checked={choice === example}
-                    onChange={() => setExample(choice)}
-                  />
-                  {choice.subject}
-                </label>
-              ))}
-            </fieldset>
-            <Desk>
-              <BookStack modules={summarise(example.modules)} height={270} labelled />
-            </Desk>
-          </div>
-        </div>
-      </div>
-
+      <Hero />
       <main>
-        <section id="plan" className="bg-accent text-white">
-          <div className="gutter pt-10 pb-20 sm:pb-28">
-            <p className="mb-16 max-w-xl text-paper lg:ml-auto lg:w-[52%]">
-              Read the pile from the bottom. Each module rests on the ones below it, and a thicker
-              book takes longer. These are examples we wrote. Yours is planned from your own goal.
-            </p>
-            <PaceDemo key={example.goal} example={example} />
-          </div>
+        <section id="plan" className="gutter relative -mt-24 scroll-mt-6 lg:-mt-32">
+          <Planner example={example} onChoose={setExample} />
+          <p className="mt-4 text-center text-base text-muted">
+            We wrote these examples. Yours is planned from your own goal.
+          </p>
         </section>
 
-        <section id="order">
-          <div className="gutter grid gap-12 py-20 sm:py-28 lg:grid-cols-[1fr_1.2fr] lg:gap-20">
-            <Heading title="Move things around. It remembers what depends on what.">
-              Rename, reorder, add or remove any module or lesson. If you put something before the
-              module it builds on, you are told. Try it here.
+        <section className="gutter grid gap-12 py-24 sm:py-32 lg:grid-cols-[1fr_1.15fr] lg:gap-20">
+          <div className="reveal">
+            <Heading title="Change the plan. It keeps track of what builds on what.">
+              Rename, reorder, add or remove anything. If you put a module before one it needs, you
+              are told. Try moving one here.
             </Heading>
+          </div>
+          <div className="reveal">
             <OrderDemo key={example.goal} modules={example.modules} />
           </div>
         </section>
 
-        <section className="bg-surface">
-          <div className="gutter py-20 sm:py-28">
-            <Heading title="Open a module and see the work in it.">
-              Lessons, practice, projects and assessments, each with its own time estimate.
-            </Heading>
-            <ol className="mt-12">
+        <section className="border-y border-line bg-card">
+          <div className="gutter grid gap-12 py-24 sm:py-32 lg:grid-cols-[1.15fr_1fr] lg:gap-20">
+            <div className="reveal lg:order-last">
+              <Heading title="Know what each step asks of you.">
+                Every module lists its lessons, practice and projects, each with its own time. A
+                chemistry path has problems to solve. An architecture path has plans to draw.
+              </Heading>
+            </div>
+            <ol className="reveal lg:pt-2">
               {firstModule && <ModuleDetails module={firstModule} index={0} />}
             </ol>
           </div>
         </section>
 
-        <section id="next" className="bg-teal text-white">
-          <div className="gutter grid gap-12 py-20 sm:py-28 lg:grid-cols-[1fr_1.2fr] lg:gap-20">
-            <Heading title="Planning works today. Studying here comes next.">
-              Self Study is still being built. You can plan, edit and schedule a path now. These
-              parts are not ready yet.
+        <section id="subjects" className="gutter py-24 sm:py-32">
+          <div className="reveal">
+            <Heading title="For whatever you are curious about.">
+              A degree subject, an exam, a skill for work or something just for you. Your course or
+              job does not decide what you can study here.
             </Heading>
+          </div>
+          <ul className="reveal mt-12 grid gap-x-10 sm:grid-cols-2 lg:grid-cols-4">
+            {Object.values(AREAS).map(({ label, icon, topics }) => (
+              <li key={label} className="border-t border-line py-6">
+                <Icon name={icon} className="size-8 text-accent" />
+                <h3 className="mt-4 font-display text-2xl leading-tight font-medium">{label}</h3>
+                <p className="mt-1 text-muted">{topics}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section id="next" className="bg-accent-strong text-paper">
+          <div className="gutter grid gap-12 py-24 sm:py-32 lg:grid-cols-[1fr_1.15fr] lg:gap-20">
+            <div className="grid max-w-xl content-start gap-4">
+              <h2 className="text-4xl leading-[1.08] sm:text-5xl">
+                Planning works today. Studying here comes next.
+              </h2>
+              <p className="text-lg text-sage">
+                Self Study is still being built. You can create, change and schedule a path now.
+                These parts are not ready yet.
+              </p>
+            </div>
             <ul>
               {NEXT.map(({ title, detail }) => (
-                <li key={title} className="border-t border-white/40 py-6">
-                  <h3 className="font-display text-2xl leading-tight font-bold">{title}</h3>
-                  <p className="mt-1 text-lg leading-snug">{detail}</p>
+                <li key={title} className="border-t border-paper/25 py-6">
+                  <h3 className="font-display text-2xl leading-tight font-medium">{title}</h3>
+                  <p className="mt-1 text-lg text-sage">{detail}</p>
                 </li>
               ))}
             </ul>
           </div>
         </section>
 
-        <section id="questions">
-          <div className="gutter grid gap-12 py-20 sm:py-28 lg:grid-cols-[1fr_1.2fr] lg:gap-20">
-            <h2 className="text-4xl leading-none sm:text-5xl">Before you sign up</h2>
-            <div>
-              {QUESTIONS.map(({ question, answer }) => (
-                <details key={question} className="group border-t border-line last:border-b">
-                  <summary className="flex items-center justify-between gap-4 py-5 text-lg font-semibold">
-                    {question}
-                    <svg
-                      viewBox="0 0 16 16"
-                      className="size-4 shrink-0 fill-none stroke-current stroke-2 group-open:rotate-180"
-                      aria-hidden="true"
-                    >
-                      <path d="m2 5 6 6 6-6" />
-                    </svg>
-                  </summary>
-                  <p className="max-w-xl pb-6">{answer}</p>
-                </details>
-              ))}
-            </div>
+        <section
+          id="questions"
+          className="gutter grid gap-12 py-24 sm:py-32 lg:grid-cols-[1fr_1.15fr] lg:gap-20"
+        >
+          <h2 className="text-4xl leading-[1.08] sm:text-5xl">Before you sign up</h2>
+          <div>
+            {QUESTIONS.map(({ question, answer }) => (
+              <details key={question} className="group border-t border-line last:border-b">
+                <summary className="flex items-center justify-between gap-4 py-5 text-lg font-semibold">
+                  {question}
+                  <Icon
+                    name="plus"
+                    className="size-5 text-accent transition-transform group-open:rotate-45"
+                  />
+                </summary>
+                <p className="max-w-xl pb-6 text-muted">{answer}</p>
+              </details>
+            ))}
           </div>
         </section>
       </main>
 
-      <div className="border-b-[1.75rem] border-accent bg-wall">
-        <div className="gutter grid items-end gap-10 pt-16 sm:grid-cols-[1.3fr_1fr]">
-          <div className="grid gap-6 sm:pb-16">
-            <h2 className="text-5xl leading-[0.95] sm:text-6xl">
-              What would you learn if you knew where to start?
-            </h2>
-            <div>
-              <ButtonLink to="/sign-up" className="min-h-13 px-6 text-lg">
-                Create an account
-              </ButtonLink>
-            </div>
+      <div className="relative isolate bg-sky">
+        <Courtyard className="absolute inset-0 -z-10 max-md:top-auto max-md:h-72 max-md:[mask-image:linear-gradient(transparent,black_35%)]" />
+        <div className="gutter grid content-center gap-6 pt-20 pb-80 md:min-h-[34rem] md:py-20">
+          <h2 className="max-w-md text-5xl leading-none sm:text-6xl">Take the first step.</h2>
+          <div>
+            <ButtonLink to="/sign-up" className="min-h-13 px-6 text-lg">
+              Create an account
+            </ButtonLink>
           </div>
-          <BookStack modules={summarise(EXAMPLES[2]?.modules ?? [])} height={230} />
         </div>
       </div>
-      <footer className="bg-accent text-white">
-        <div className="gutter flex flex-wrap items-baseline justify-between gap-x-10 gap-y-3 pt-6 pb-12">
-          <p className="font-display text-2xl font-extrabold">Self Study</p>
+      <footer className="bg-accent-strong text-paper">
+        <div className="gutter flex flex-wrap items-center justify-between gap-x-10 gap-y-3 py-10">
+          <Logo />
           <nav aria-label="Footer" className="flex flex-wrap gap-x-7">
             {SECTIONS.map(({ id, label }) => (
               <a key={id} href={`#${id}`} className="py-2 hover:underline">
                 {label}
               </a>
             ))}
-            <Link to="/sign-in" className="py-2 hover:underline">
+            <Link to="/sign-in" viewTransition className="py-2 hover:underline">
               Sign in
             </Link>
           </nav>
