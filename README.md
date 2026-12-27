@@ -12,6 +12,9 @@ Learning features are not built yet.
 - [uv](https://docs.astral.sh/uv/), which also installs Python 3.13 if it is missing
 - Node.js 22.22 or newer, for the client's build tools only
 
+On a Mac with Homebrew: `brew install uv node`, then `brew install --cask docker-desktop`, and open
+Docker once so that it starts.
+
 ## First run
 
 ```sh
@@ -57,6 +60,15 @@ Admin is not mounted unless `DJANGO_ADMIN_ENABLED=true`. Create a staff account 
 <http://localhost:8000/admin/>. The client does not proxy it. Use `localhost`, not `127.0.0.1`,
 so that the browser sends the session cookie.
 
+## Documentation
+
+- [Product requirements](docs/PRD.md), with feasibility and estimated costs
+- [Roadmap](docs/ROADMAP.md), with what each phase needs
+- [Architecture](docs/ARCHITECTURE.md), [database schema](docs/DATABASE_SCHEMA.md) and
+  [API contract](docs/API_CONTRACT.md)
+- [Security](docs/SECURITY.md): threat model, controls and known gaps
+- [Test report](docs/TEST_REPORT.md)
+
 ## Structure
 
 | Path | Purpose |
@@ -66,7 +78,6 @@ so that the browser sends the session cookie.
 | `backend/security` | Authentication activity log and clean-up jobs |
 | `frontend/src` | React client |
 | `frontend/e2e` | Playwright tests against the real stack |
-| `docs/security.md` | Authentication design, controls and known gaps |
 
 In development, Vite serves the client and forwards `/api/v1`, `/_allauth` and `/accounts` to
 Django. The browser therefore sees one origin, and session cookies and CSRF checks need no

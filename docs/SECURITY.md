@@ -1,5 +1,54 @@
 # Security
 
+The authentication, session and audit sections describe what is built. The threat model also covers
+planned features, and says which controls exist.
+
+## Threat model
+
+### What is worth protecting
+
+Accounts and sessions; a learner's goals, answers and questions; the Google, YouTube and Gemini
+credentials; the AI budget and search quota; and the accuracy of what learners are told.
+
+### Who and what is not trusted
+
+- Everyone on the internet, signed in or not. A signed-in learner may try to reach another's data
+  or use up the shared budget.
+- YouTube titles, descriptions and spoken content. Anyone can publish instructions aimed at an AI.
+- AI replies, always.
+- The browser. It is never the authority on scores, completion rules or limits.
+
+### Threats and controls
+
+| Threat | Controls | State |
+| --- | --- | --- |
+| SQL injection | Django ORM only; no raw SQL | Built |
+| Cross-site scripting | React escaping, no raw HTML. AI text is shown as plain text or through a Markdown renderer with HTML disabled and links limited to HTTPS | React built, rest Phase 4 |
+| Cross-site request forgery | Token on every change, `SameSite=Lax` cookie | Built |
+| Reading another learner's data | Every query filtered by owner, 404 otherwise. A test for each endpoint with two learners | Pattern built, extended with each endpoint |
+| Session theft | HTTP-only cookie, new identifier at sign-in, learners can end sessions | Built |
+| Password guessing and code abuse | Limits described below | Built |
+| Finding out who has an account | Same replies for known and unknown addresses. Response time is not equalised | Built, timing untested |
+| Requests to internal addresses (SSRF) | The server calls only Google's fixed hosts. It accepts video IDs matching YouTube's format, never a URL to fetch | Phase 3 |
+| Prompt injection | The model has no tools, secrets or access to other learners' data, so a successful injection can only spoil the text of one reply. External text is passed as marked data, and replies must match a schema | Phase 3 |
+| Invented videos, answers or timestamps | IDs checked against search results, timestamps against duration, exactly one correct option, sources labelled | Phases 3 and 4 |
+| One learner spoiling shared video outlines | Built only from the video and fixed instructions, never from learner text | Phase 4 |
+| Running up cost | Daily limit per learner, installation spending limit reserved before each call, and a limit set in Google's console | Phase 3 |
+| Leaked keys | Read from `.env` by the backend only, ignored by Git, sent in headers and not in URLs, removed from logs. YouTube key restricted to that API | `.env` built, rest Phase 3 |
+| Vulnerable packages | Exact lock files. `pip-audit` and `npm audit` before each release | Run by hand |
+| Exposure of the Mac's services | Every port bound to 127.0.0.1, with passwords on PostgreSQL and Redis | Built |
+
+No control stops a video from being wrong, or a model from explaining something badly with a
+valid schema. Labels, the report button and the learner's judgement are what remain.
+
+### What leaves the Mac
+
+- **Gemini** will receive goals, lesson topics, video links, and tutor questions. It will not
+  receive names or email addresses. On the free tier Google may use this content and people may
+  review it.
+- **YouTube** will receive search terms from the server. The embedded player gives Google the
+  learner's IP address.
+
 ## Authentication
 
 django-allauth 65.23 provides every flow. No password hashing, token or code generation is

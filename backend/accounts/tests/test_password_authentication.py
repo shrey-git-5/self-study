@@ -98,6 +98,15 @@ class TestRegistration:
             statuses.append([response.status_code for response in responses])
         assert statuses[0] == statuses[1] == [401, 429, 200, 400]
 
+    def test_expired_code_is_rejected(
+        self, client: Client, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        post(client, "signup", REGISTRATION)
+        later = time.time() + 301
+        monkeypatch.setattr(time, "time", lambda: later)
+        assert post(client, "email/verify", {"key": latest_code()}).status_code == 409
+        assert not is_signed_in(client)
+
     def test_resent_code_gets_a_full_lifetime(
         self, client: Client, monkeypatch: pytest.MonkeyPatch
     ) -> None:
