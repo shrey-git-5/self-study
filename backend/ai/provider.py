@@ -40,17 +40,30 @@ class AIProvider(Protocol):
     def generate(self, request: GenerationRequest, schema: type[BaseModel]) -> Reply: ...
 
 
+# Gemini rejects a schema whose limits allow too many combinations, and does not support all of
+# them. They become part of the description, and our own check of the answer still enforces them.
+LIMITS = {
+    "minLength": "at least {} characters",
+    "maxLength": "at most {} characters",
+    "minItems": "at least {} items",
+    "maxItems": "at most {} items",
+    "minimum": "at least {}",
+    "maximum": "at most {}",
+}
+
+
 def supported_schema(node: Any) -> Any:
-    """Drop the length keywords, which Gemini's subset of JSON Schema does not include."""
-    if isinstance(node, dict):
-        return {
-            key: supported_schema(value)
-            for key, value in node.items()
-            if not (key in ("minLength", "maxLength") and isinstance(value, int))
-        }
+    """Move the limits in a JSON Schema from its rules to its descriptions."""
     if isinstance(node, list):
         return [supported_schema(item) for item in node]
-    return node
+    if not isinstance(node, dict):
+        return node
+    limits = {key: value for key, value in node.items() if key in LIMITS and isinstance(value, int)}
+    schema = {key: supported_schema(value) for key, value in node.items() if key not in limits}
+    if limits:
+        text = ", ".join(LIMITS[key].format(value) for key, value in limits.items())
+        schema["description"] = f"{node.get('description', '')} Limits: {text}.".strip()
+    return schema
 
 
 class GeminiProvider:
