@@ -6,15 +6,16 @@ import { ButtonLink } from "../components/ButtonLink";
 import { Courtyard } from "../components/Courtyard";
 import { Icon } from "../components/Icon";
 import { Logo } from "../components/Logo";
-import { AREAS } from "../learning/areas";
 import { ModuleDetails } from "../learning/ModuleDetails";
 import { EXAMPLES } from "./examples";
+import { Film } from "./Film";
 import { OrderDemo } from "./OrderDemo";
 import { Planner } from "./Planner";
+import { Subjects } from "./Subjects";
 
 const SECTIONS = [
-  { id: "plan", label: "How it works" },
   { id: "subjects", label: "Subjects" },
+  { id: "plan", label: "How it works" },
   { id: "next", label: "What is coming" },
   { id: "questions", label: "Questions" },
 ];
@@ -22,7 +23,7 @@ const SECTIONS = [
 const NEXT = [
   {
     title: "Lessons in one place",
-    detail: "Videos from YouTube, readings with their sources, and exercises that suit the subject.",
+    detail: "A few good videos for each lesson, best fit first, with a summary and notes beside the one you pick.",
   },
   {
     title: "A record of your work",
@@ -38,7 +39,7 @@ const QUESTIONS = [
   {
     question: "Who is it for?",
     answer:
-      "People aged 18 and over: college and university students, graduates, professionals and anyone studying on their own. You confirm your age when you create an account.",
+      "Anyone aged 18 or over: working people, homemakers, business owners, students, job seekers and retired people. You confirm your age when you create an account.",
   },
   {
     question: "What do I need to start?",
@@ -58,7 +59,7 @@ const QUESTIONS = [
   {
     question: "What is sent to the AI service?",
     answer:
-      "What you want to learn, and your answers about your stage, purpose, level and time. Your name and email address are not sent.",
+      "What you want to learn, and your answers about yourself, your aim, your level and your time. Your name and email address are not sent.",
   },
   {
     question: "Can I study in my own language?",
@@ -104,17 +105,17 @@ function Hero() {
         </div>
       </header>
       <div className="gutter pt-10 sm:pt-16 lg:pt-20">
-        <div className="grid max-w-xl animate-rise gap-6">
-          <h1 className="text-[clamp(3.75rem,8vw,6.5rem)] leading-[0.95] tracking-[-0.035em]">
-            Learn with direction.
+        <div className="grid max-w-3xl animate-rise gap-6">
+          <h1 className="text-[clamp(3.25rem,7vw,5.75rem)] leading-[0.95] tracking-[-0.035em]">
+            Learn anything, with direction.
           </h1>
           <p className="max-w-md text-xl leading-relaxed">
-            Choose anything you want to understand, from organic chemistry to pottery. Get a path
-            in the right order, planned around the time you have.
+            One thing today, a skill for work or a whole subject. Say what you want to learn and
+            get a path in the right order, planned around the time you have.
           </p>
           <div className="flex flex-wrap gap-3">
             <ButtonLink to="/sign-up" className="min-h-13 px-6 text-lg">
-              Create my learning path
+              Start learning
               <Icon name="arrow" className="size-5" />
             </ButtonLink>
             <a
@@ -135,14 +136,23 @@ export function Landing() {
   const firstModule = example.modules[0];
 
   useEffect(() => {
-    document.title = "Self Study: learn with direction";
+    document.title = "Self Study: learn anything, with direction";
   }, []);
 
   return (
     <>
       <Hero />
       <main>
-        <section id="plan" className="gutter relative -mt-24 scroll-mt-6 lg:-mt-32">
+        <section className="gutter relative -mt-24 lg:-mt-32">
+          <div className="reveal mx-auto max-w-4xl">
+            <Film />
+          </div>
+        </section>
+        <Subjects />
+        <section id="plan" className="gutter scroll-mt-6">
+          <h2 className="mb-8 text-center text-4xl leading-[1.08] sm:text-5xl">
+            See how a path is planned.
+          </h2>
           <Planner example={example} onChoose={setExample} />
           <p className="mt-4 text-center text-base text-muted">
             We wrote these examples. Yours is planned from your own goal.
@@ -166,31 +176,13 @@ export function Landing() {
             <div className="reveal lg:order-last">
               <Heading title="Know what each step asks of you.">
                 Every module lists its lessons, practice and projects, each with its own time. A
-                chemistry path has problems to solve. An architecture path has plans to draw.
+                cooking path has dishes to make. A data path has real tables to work on.
               </Heading>
             </div>
             <ol className="reveal lg:pt-2">
               {firstModule && <ModuleDetails module={firstModule} index={0} />}
             </ol>
           </div>
-        </section>
-
-        <section id="subjects" className="gutter py-24 sm:py-32">
-          <div className="reveal">
-            <Heading title="For whatever you are curious about.">
-              A degree subject, an exam, a skill for work or something just for you. Your course or
-              job does not decide what you can study here.
-            </Heading>
-          </div>
-          <ul className="reveal mt-12 grid gap-x-10 sm:grid-cols-2 lg:grid-cols-4">
-            {Object.values(AREAS).map(({ label, icon, topics }) => (
-              <li key={label} className="border-t border-line py-6">
-                <Icon name={icon} className="size-8 text-accent" />
-                <h3 className="mt-4 font-display text-2xl leading-tight font-medium">{label}</h3>
-                <p className="mt-1 text-muted">{topics}</p>
-              </li>
-            ))}
-          </ul>
         </section>
 
         <section id="next" className="bg-accent-strong text-paper">

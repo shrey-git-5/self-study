@@ -22,6 +22,8 @@
   --color-amber-ink: #8a5a1c;
   /* The sky of the courtyard picture. */
   --color-sky: #fae6cd;
+  /* Behind the category pictures. */
+  --color-picture: #fbefdd;
   /* With sage, these tell modules apart. */
   --color-honey: #f3e3c6;
   --color-dew: #cfe0d8;
@@ -37,7 +39,7 @@
   --animate-drift: drift 24s ease-in-out infinite alternate;
   --animate-sway: sway 7s ease-in-out infinite alternate;
   --animate-ripple: ripple 5s ease-in-out infinite alternate;
-  --animate-fill: fill 2.4s ease-out infinite both;
+  --animate-lay: lay 5s cubic-bezier(0.2, 0.8, 0.2, 1) infinite both;
 
   @keyframes rise {
     from {
@@ -66,12 +68,14 @@
       transform: translateX(0.8%) scaleY(1.03);
     }
   }
-  @keyframes fill {
+  @keyframes lay {
     0% {
-      transform: scaleX(0);
+      opacity: 0;
+      transform: translateY(1.5rem);
     }
-    40%,
+    15%,
     85% {
+      opacity: 1;
       transform: none;
     }
     100% {
@@ -126,6 +130,48 @@
 /* The courtyard moves from one page to the next instead of being replaced. */
 ::view-transition-group(courtyard) {
   animation-duration: 0.6s;
+  animation-timing-function: cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+/* The walk plays inside the live scene, so the old picture must not lie over it. */
+::view-transition-old(scene) {
+  display: none;
+}
+::view-transition-new(scene) {
+  animation: none;
+}
+
+/* A question slides out as the next one comes in. The reverse is the way back. */
+::view-transition-old(question) {
+  animation: slide-away 0.2s ease-in both;
+  --slide: 2.5rem;
+}
+::view-transition-new(question) {
+  animation: slide-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s both;
+  --slide: -2.5rem;
+}
+:root[data-walk="forward"]::view-transition-old(question) {
+  --slide: -2.5rem;
+}
+:root[data-walk="forward"]::view-transition-new(question) {
+  --slide: 2.5rem;
+}
+@keyframes slide-away {
+  to {
+    opacity: 0;
+    transform: translateX(var(--slide));
+  }
+}
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--slide));
+  }
+}
+
+/* A chosen category grows from its card into the next page. */
+::view-transition-group(subject) {
+  animation-duration: 0.5s;
   animation-timing-function: cubic-bezier(0.3, 0.7, 0.2, 1);
 }
 

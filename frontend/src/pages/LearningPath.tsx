@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, Navigate, useNavigate, useParams } from "react-router";
+import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router";
 
 import type { ApiError } from "../api/client";
 import {
@@ -237,6 +237,7 @@ function List({ title, items }: { title: string; items: string[] }) {
 
 function PathPage({ path, schedule, reload }: { path: Path; schedule: Schedule; reload: () => Promise<void> }) {
   const navigate = useNavigate();
+  const fresh: boolean = useLocation().state?.fresh ?? false;
   const [mode, setMode] = useState<"read" | "edit" | "request">("read");
   const isDraft = path.status === "draft";
   const accepting = useSubmit(async () => {
@@ -309,7 +310,16 @@ function PathPage({ path, schedule, reload }: { path: Path; schedule: Schedule; 
             <h2 className="sr-only">Modules</h2>
             <ol>
               {path.modules.map((module, index) => (
-                <ModuleDetails key={module.id} module={module} index={index} />
+                <ModuleDetails
+                  key={module.id}
+                  module={module}
+                  index={index}
+                  risesAfter={
+                    fresh
+                      ? path.modules.slice(0, index).reduce((n, { lessons }) => n + lessons.length, 0)
+                      : undefined
+                  }
+                />
               ))}
             </ol>
             {schedule.total_minutes > 0 && (

@@ -14,8 +14,6 @@ from learning.schedule import build_schedule
 
 pytestmark = pytest.mark.django_db
 URL = "/api/v1/account/onboarding/"
-CHEMISTRY = {"name": "Organic chemistry", "area": "science"}
-SPANISH = {"name": "Spanish", "area": "languages"}
 
 
 @pytest.fixture
@@ -45,30 +43,30 @@ class TestQuestions:
     def test_each_step_is_kept_for_the_next_visit(self, client: Client) -> None:
         assert client.get(URL).json()["status"] == "open"
         assert not LearnerProfile.objects.exists()
-        save(client, stage="student", background="B.Sc. Chemistry", step=2)
-        save(client, topics=[CHEMISTRY, SPANISH], step=3)
+        save(client, stage="homemaker", background="Two children", step=2)
+        save(client, purpose="today", step=3)
+        save(client, area="cooking", topic="Paneer butter masala", step=5)
         assert client.get(URL).json() == {
-            "stage": "student",
-            "background": "B.Sc. Chemistry",
-            "topics": [CHEMISTRY, SPANISH],
-            "purpose": "",
-            "details": "",
-            "step": 3,
+            "stage": "homemaker",
+            "background": "Two children",
+            "purpose": "today",
+            "area": "cooking",
+            "topic": "Paneer butter masala",
+            "step": 5,
             "status": "open",
         }
 
     def test_skipping_keeps_the_answers(self, client: Client) -> None:
-        save(client, stage="graduate", step=2)
-        assert save(client, status="skipped")["stage"] == "graduate"
+        save(client, stage="retired", step=2)
+        assert save(client, status="skipped")["stage"] == "retired"
         assert client.get(URL).json()["status"] == "skipped"
 
-    def test_creating_a_goal_finishes_and_keeps_the_other_topics(self, client: Client) -> None:
-        save(client, topics=[CHEMISTRY, SPANISH], purpose="exam", details="JEE Advanced", step=4)
-        create_goal(client, purpose="exam", details="JEE Advanced", area="science")
+    def test_creating_a_goal_finishes_the_questions(self, client: Client) -> None:
+        save(client, stage="student", purpose="exam", area="academic", topic="Chemistry", step=5)
+        create_goal(client, purpose="exam", details="JEE Advanced", area="academic")
         profile = client.get(URL).json()
         assert profile["status"] == "finished"
-        assert profile["topics"] == [SPANISH]
-        assert (profile["purpose"], profile["details"]) == ("", "")
+        assert (profile["purpose"], profile["area"], profile["topic"]) == ("", "", "")
         # Finished questions stay finished, and the profile can still be edited.
         save(client, 400, status="skipped")
         assert save(client, stage="professional", background="Nurse")["background"] == "Nurse"
@@ -78,27 +76,28 @@ class TestQuestions:
         [
             {"stage": "school"},
             {"background": "x" * 151},
-            {"topics": [CHEMISTRY, {"name": "organic CHEMISTRY"}]},
-            {"topics": [{"name": " "}]},
-            {"topics": [{"name": str(number)} for number in range(11)]},
-            {"step": 5},
+            {"area": "magic"},
+            {"topic": "x" * 201},
+            {"step": 6},
             {"status": "finished"},
         ],
     )
     def test_invalid_answers_are_rejected(self, client: Client, answers: Any) -> None:
         assert list(save(client, 400, **answers)) == list(answers)
 
-    def test_an_unlisted_purpose_needs_words(self, client: Client) -> None:
-        assert list(create_goal(client, 400, purpose="other")) == ["details"]
-        create_goal(client, purpose="other", details="Read my grandmother's letters")
+    def test_one_lesson_for_today_does_not_change_the_usual_pace(self, client: Client) -> None:
+        create_goal(client, purpose="work", daily_minutes=60)
+        create_goal(client, purpose="today", daily_minutes=None, language="hi")
+        defaults = client.get("/api/v1/account/defaults/").json()
+        assert (defaults["daily_minutes"], defaults["language"]) == (60, "hi")
 
 
 def test_answers_belong_to_one_learner(client: Client, make_user: Callable[..., User]) -> None:
     client.force_login(make_user())
-    save(client, stage="student", topics=[SPANISH])
+    save(client, stage="student", topic="Spanish")
     client.force_login(make_user("other@example.com"))
-    assert client.get(URL).json()["topics"] == []
-    save(client, stage="graduate")
+    assert client.get(URL).json()["topic"] == ""
+    save(client, stage="retired")
     assert LearnerProfile.objects.get(user__email="learner@example.com").stage == "student"
 
 
@@ -109,6 +108,7 @@ class TestPlanning:
         goal = create_goal(
             client,
             statement="Pharmacology",
+            area="health",
             purpose="exam",
             details="Unit 3 only",
             level="some",
@@ -118,12 +118,26 @@ class TestPlanning:
         client.post(f"/api/v1/goals/{goal['id']}/paths/", content_type="application/json")
         learner = json.loads(gemini.requests[0]["contents"][0]["parts"][0]["text"])
         assert learner["topic"] == "Pharmacology"
+        assert learner["category"] == "Health and fitness"
         assert learner["purpose"] == "Prepare for an exam"
+        assert learner["size"].startswith("A full path")
         assert learner["details"] == "Unit 3 only"
         assert (learner["learner_is"], learner["background"]) == ("Working professional", "Nurse")
         assert learner["current_level"] == "Some knowledge"
         assert learner["minutes_per_day"] == "flexible"
         assert learner["available_minutes"] is None
+
+    def test_one_thing_today_cannot_become_a_course(
+        self, client: Client, gemini: GeminiStub
+    ) -> None:
+        """The stub's path has two modules, so both answers are refused."""
+        goal = create_goal(client, statement="Paneer butter masala", purpose="today")
+        client.post(f"/api/v1/goals/{goal['id']}/paths/", content_type="application/json")
+        assert client.get(f"/api/v1/goals/{goal['id']}/").json()["paths"] == []
+        assert len(gemini.requests) == 2
+        retry = gemini.requests[1]["contents"][0]["parts"][0]["text"]
+        assert "at most 1 modules" in retry
+        assert "at most 2 lessons" in retry
 
     def test_the_pace_can_change_later_and_nothing_else(self, client: Client) -> None:
         url = f"/api/v1/goals/{create_goal(client, daily_minutes=None)['id']}/"

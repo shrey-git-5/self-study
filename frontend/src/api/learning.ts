@@ -1,6 +1,6 @@
 import type { Page } from "./auth";
 import { isoDate } from "../learning/format";
-import type { Area, Topic } from "../learning/subjects";
+import type { Area } from "../learning/areas";
 import { request } from "./client";
 
 const BASE = "/api/v1";
@@ -47,15 +47,24 @@ export interface Preferences {
   style: keyof typeof STYLES;
 }
 
-export type Purpose = "understand" | "exam" | "assignment" | "skill" | "interest" | "other";
+export type Purpose = "today" | "work" | "subject" | "exam" | "explore";
 
 export interface LearnerProfile {
-  stage: "" | "student" | "graduate" | "professional" | "independent" | "other";
+  stage:
+    | ""
+    | "student"
+    | "professional"
+    | "business"
+    | "job_seeker"
+    | "homemaker"
+    | "retired"
+    | "independent"
+    | "other";
   background: string;
-  /** Chosen but not planned yet, first one first. */
-  topics: Topic[];
+  /** About the first path, and empty once it is asked for. */
   purpose: Purpose | "";
-  details: string;
+  area: Area | "";
+  topic: string;
   step: number;
   status: "open" | "skipped" | "finished";
 }

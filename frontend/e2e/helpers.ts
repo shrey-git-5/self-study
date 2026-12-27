@@ -49,9 +49,7 @@ export async function startOnboarding(page: Page, request: APIRequestContext) {
   await page.goto("/sign-up");
   await submitRegistration(page, email);
   await enterCode(page, await readCode(request, email));
-  await expect(
-    page.getByRole("heading", { name: "Where are you in your learning journey?" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What describes you best?" })).toBeVisible();
   return email;
 }
 

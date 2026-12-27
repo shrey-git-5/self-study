@@ -6,13 +6,13 @@ import { register } from "./helpers";
 
 async function createPath(page: Page, statement = "Analyse my spending with Python") {
   await page.goto("/goals/new");
-  await page.getByLabel("Subject, topic or qualification").fill(statement);
+  await page.getByText("Learn a subject properly").click();
   await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByText("Understand a subject").click();
+  await page.getByLabel("Type what you want to learn").fill(statement);
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByText("New to it").click();
   await page.getByText("60 min a day").click();
-  await page.getByRole("button", { name: "Create my learning path" }).click();
+  await page.getByRole("button", { name: "Create my path" }).click();
 }
 
 const title = "Python for a first data project";
@@ -23,11 +23,27 @@ test("the landing page leads to registration", async ({ page }) => {
   await expect(page).toHaveURL(/\/sign-up$/);
 });
 
+test("the product film plays in view, and not for people who prefer less motion", async ({
+  page,
+}) => {
+  const film = page.getByLabel("A short film about Self Study, without sound");
+  const paused = () => film.evaluate((video: HTMLVideoElement) => video.paused);
+  await page.goto("/");
+  await film.scrollIntoViewIfNeeded();
+  await expect.poll(paused).toBe(false);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  await film.scrollIntoViewIfNeeded();
+  await expect(film).toBeInViewport({ ratio: 0.6 });
+  expect(await paused()).toBe(true);
+});
+
 test("the public site works without the server", async ({ page }) => {
   await page.route(/\/(api|_allauth)\//, (route) => route.abort());
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Learn with direction.",
+    "Learn anything, with direction.",
   );
 
   await page.getByText("Spoken Spanish").click();
@@ -57,9 +73,11 @@ test("a goal becomes a path that can be accepted", async ({ page, request }) => 
 
   // The next goal starts with the same preferences.
   await page.getByRole("link", { name: "New path" }).first().click();
-  await page.getByLabel("Subject, topic or qualification").fill("Statistics");
+  await page.getByText("Get better at my work").click();
   await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByText("Develop a professional skill").click();
+  await page.getByText("Data and analytics").click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByText("Statistics", { exact: true }).click();
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByLabel("60 min a day")).toBeChecked();
 });

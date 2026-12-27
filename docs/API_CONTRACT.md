@@ -49,7 +49,7 @@ Provided by django-allauth under `/_allauth/browser/v1`. Only these are availabl
 | `GET /account/security-events/` | Recent activity | Built |
 | `GET, PATCH /account/profile/` | Name | Built |
 | `POST /account/adult-confirmation/` | Records that the person says they are 18 or older | Built |
-| `GET, PATCH /account/onboarding/` | First-time answers, the step reached, and saved topics. `status` can only be set to `skipped`; creating a goal finishes it | Built |
+| `GET, PATCH /account/onboarding/` | First-time answers and the step reached. `status` can only be set to `skipped`; creating a goal finishes it | Built |
 | `GET, PATCH /account/defaults/` | Time, language, style | Built |
 | `GET /account/usage/` | Generations used today, the limit, and whether AI is set up | Built |
 

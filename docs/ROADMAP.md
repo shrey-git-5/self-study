@@ -1,8 +1,8 @@
 # Roadmap
 
-The revised design brief of 27 December 2026 adds its own order for the look and the pages: new
-design and onboarding (built), dashboard and Explore, lesson workspace, practice and assistant,
-polish. The phases below still describe the features.
+The plan approved on 27 December 2026 sets the order of work: a trial with real keys; first questions,
+movement and the public page (built); videos and the lesson page; summary and notes; chat; tests; My
+learning and Explore. The phases below still describe the features.
 
 Phases follow the project brief. A phase ends when its exit conditions are met and the owner has
 tried it on their own Mac.
@@ -11,7 +11,7 @@ tried it on their own Mac.
 | --- | --- |
 | 1. Product and architecture | Done |
 | 2. Application foundation | Built. Its exit conditions need the owner's Mac and a Google account |
-| 3. Core learning | In progress. Steps 1, 2 and path editing are built, not yet tried with real Gemini |
+| 3. Core learning | In progress. Steps 1, 2 and path editing are built. Five paths were made with real Gemini in the trial |
 | 4. AI study tools | Not started |
 | 5. Testing and security | Not started as a phase. Tests are written with each feature |
 | 6. Local release | Not started |
@@ -63,8 +63,7 @@ A clean install on the Mac, and the full journey with real services, recorded in
 ## Decisions needed from the owner
 
 1. **Who will use it.** Google's Gemini terms bar products likely to be used by people under 18.
-   Local use by an adult owner is unaffected. If school students are the intended market, the AI
-   provider has to be reconsidered before Phase 3, not after.
+   Decided: adults only, confirmed at registration.
 2. **Gemini free or paid.** The free tier is enough to start and costs nothing, but Google may use and
    review what is sent. The paid tier does not, and costs a few rupees a lesson. The plan starts
    free, with the owner's own test data.

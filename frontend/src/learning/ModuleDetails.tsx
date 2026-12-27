@@ -2,10 +2,27 @@ import { LESSON_KINDS, type Module } from "../api/learning";
 import { duration } from "./format";
 import { Step } from "./Step";
 
-export function ModuleDetails({ module, index }: { module: Module; index: number }) {
+const RISE_GAP_S = 0.07;
+const LAST_RISE_S = 2;
+
+interface Props {
+  module: Module;
+  index: number;
+  /** For a path that has just been planned: how many lessons come before this module. */
+  risesAfter?: number;
+}
+
+export function ModuleDetails({ module, index, risesAfter }: Props) {
+  const rise = (position: number) =>
+    risesAfter === undefined
+      ? {}
+      : {
+          animation: "var(--animate-rise)",
+          animationDelay: `${Math.min((risesAfter + position) * RISE_GAP_S, LAST_RISE_S)}s`,
+        };
   const minutes = module.lessons.reduce((sum, lesson) => sum + lesson.estimated_minutes, 0);
   return (
-    <li id={`module-${module.id}`} className="border-t border-line py-8 first:border-t-0 first:pt-0">
+    <li id={`module-${module.id}`} className="border-t border-line py-8 first:border-t-0 first:pt-0" style={rise(0)}>
       <div className="flex items-start gap-4">
         <Step index={index} />
         <div className="min-w-0 flex-1">
@@ -15,10 +32,11 @@ export function ModuleDetails({ module, index }: { module: Module; index: number
           </div>
           {module.summary && <p className="mt-1 max-w-2xl">{module.summary}</p>}
           <ol className="mt-5">
-            {module.lessons.map((lesson) => (
+            {module.lessons.map((lesson, position) => (
               <li
                 key={lesson.id}
                 className="grid grid-cols-[1fr_auto] gap-x-6 border-t border-line py-3"
+                style={rise(position + 1)}
               >
                 <p className="font-semibold">
                   {lesson.title}

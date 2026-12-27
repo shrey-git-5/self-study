@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from "react";
-import { Navigate, useLocation, useNavigate, useSearchParams } from "react-router";
+import { Navigate, useNavigate, useSearchParams } from "react-router";
 
 import { getUsage, type Usage } from "../api/account";
 import { ApiError } from "../api/client";
@@ -18,31 +18,44 @@ import { Button } from "../components/Button";
 import { ButtonLink } from "../components/ButtonLink";
 import { FullPageMessage } from "../components/FullPageMessage";
 import { Notice } from "../components/Notice";
-import { type Area, type Topic, toTopic } from "../learning/subjects";
+import { AREAS, areaOf } from "../learning/areas";
+import { forget, recall } from "../learning/wanted";
+import { AreaQuestion } from "./AreaQuestion";
 import { type Pace, PaceQuestion } from "./PaceQuestion";
 import { PurposeQuestion } from "./PurposeQuestion";
 import { QuestionPage } from "./QuestionPage";
 import { StageQuestion } from "./StageQuestion";
-import { addTopic, TopicQuestion } from "./TopicQuestion";
+import { TopicQuestion } from "./TopicQuestion";
 
-type Answers = Pick<LearnerProfile, "stage" | "background" | "topics" | "purpose" | "details">;
-type Question = "stage" | "topic" | "purpose" | "pace";
+type Answers = Pick<LearnerProfile, "stage" | "background" | "purpose" | "area" | "topic">;
+type Question = "stage" | "purpose" | "area" | "topic" | "pace";
 
-const ONBOARDING: Question[] = ["stage", "topic", "purpose", "pace"];
-const NEW_PATH: Question[] = ["topic", "purpose", "pace"];
+const ONBOARDING: Question[] = ["stage", "purpose", "area", "topic", "pace"];
+const NEW_PATH: Question[] = ONBOARDING.slice(1);
 
-const TITLES: Record<Question, string> = {
-  stage: "Where are you in your learning journey?",
-  topic: "What do you want to study?",
-  purpose: "What would you like to achieve?",
-  pace: "Learn at your own pace.",
-};
+/** Where each question stands on the walk from the garden to the desk. */
+const PLACES: Record<Question, number> = { stage: 0, purpose: 1, area: 2, topic: 2.5, pace: 3 };
 
-function isAnswered(question: Question, { stage, background, topics, purpose, details }: Answers) {
+function titleOf(question: Question, { purpose, area }: Answers): string {
+  if (question === "stage") return "What describes you best?";
+  if (question === "purpose") return "What do you want from this?";
+  if (question === "area") return "What do you want to learn?";
+  if (question === "topic") return area && area !== "other" ? AREAS[area].question : "Your topic";
+  return purpose === "today" ? "One last question." : "Learn at your own pace.";
+}
+
+function isAnswered(question: Question, { stage, background, purpose, area, topic }: Answers) {
   if (question === "stage") return stage === "other" ? Boolean(background.trim()) : Boolean(stage);
-  if (question === "topic") return topics.length > 0;
-  if (question === "purpose") return purpose === "other" ? Boolean(details.trim()) : Boolean(purpose);
+  if (question === "purpose") return Boolean(purpose);
+  if (question === "area") return Boolean(area);
+  if (question === "topic") return Boolean(topic.trim());
   return false;
+}
+
+/** Pages slide in from the right on the way forward. Every other move, such as Back, is reversed. */
+function walkForward() {
+  document.documentElement.dataset.walk = "forward";
+  setTimeout(() => delete document.documentElement.dataset.walk, 700);
 }
 
 interface Props {
@@ -58,50 +71,55 @@ function Questions({ onboarding, start, step, defaults }: Props) {
   const [params, setParams] = useSearchParams();
   const { data: usage } = useLoaded<Usage>(getUsage);
   const [answers, setAnswers] = useState(start);
-  const [pace, setPace] = useState<Pace>({ ...defaults, level: "", target_date: "" });
-  const [text, setText] = useState("");
-  const [area, setArea] = useState<Area | null>(null);
-  const [missingTopic, setMissingTopic] = useState(false);
+  const [pace, setPace] = useState<Pace>({ ...defaults, level: "", target_date: "", details: "" });
+  // Words typed instead of choosing a category.
+  const [text, setText] = useState(start.area === "other" ? start.topic : "");
+  const [missing, setMissing] = useState(false);
 
   const questions = onboarding ? ONBOARDING : NEW_PATH;
   // A step in the address cannot jump over an unanswered question.
   const reachable = questions.findIndex((question) => !isAnswered(question, answers));
   const index = Math.min(Math.max((Number(params.get("step")) || step) - 1, 0), reachable);
   const question = questions[index] ?? "pace";
-  const topic = answers.topics[0]?.name ?? "";
 
   const change = (changes: Partial<Answers>) => setAnswers({ ...answers, ...changes });
-  const goTo = (next: number) => setParams({ step: String(next + 1) }, { viewTransition: true });
+  const goTo = (next: number) => {
+    if (next > index) walkForward();
+    setParams({ step: String(next + 1) }, { viewTransition: true });
+  };
 
   const moving = useSubmit(async () => {
-    let next = answers;
-    if (question === "topic") {
-      // Words left in the box count as an answer.
-      const topics = text.trim()
-        ? addTopic(answers.topics, toTopic(text, area ?? "other"), !onboarding)
-        : answers.topics;
-      setMissingTopic(topics.length === 0);
-      if (topics.length === 0) return;
-      next = { ...answers, topics };
-      setAnswers(next);
-      setText("");
-    }
     if (question !== "pace") {
-      if (onboarding) await updateProfile({ ...next, step: index + 2 });
-      goTo(index + 1);
+      let next = answers;
+      let nextIndex = index + 1;
+      if (question === "area") {
+        const typed = text.trim();
+        setMissing(!typed && !answers.area);
+        if (!typed && !answers.area) return;
+        if (typed) {
+          // Typing the topic answers the next question too.
+          next = { ...answers, area: areaOf(typed), topic: typed };
+          nextIndex = index + 2;
+          setAnswers(next);
+        }
+      }
+      if (onboarding) await updateProfile({ ...next, step: nextIndex + 1 });
+      goTo(nextIndex);
       return;
     }
-    const [planned] = answers.topics;
-    if (!planned || !answers.purpose || !pace.level) return;
+    const { purpose, area, topic } = answers;
+    if (!purpose || !area || !pace.level) return;
+    const today = purpose === "today";
     const goal = await createGoal({
       ...pace,
       level: pace.level,
-      target_date: pace.target_date || null,
-      statement: planned.name,
-      area: planned.area,
-      purpose: answers.purpose,
-      details: answers.details,
+      daily_minutes: today ? null : pace.daily_minutes,
+      target_date: (!today && pace.target_date) || null,
+      statement: topic,
+      area,
+      purpose,
     });
+    forget();
     // The goal is saved by now. Its own page can start the generation again.
     let problem: string | undefined;
     try {
@@ -119,12 +137,15 @@ function Questions({ onboarding, start, step, defaults }: Props) {
 
   const error = moving.error ?? skipping.error;
   const fieldError = (field: string) => error?.forField(field);
-  const shownByField = { stage: "background", topic: "topics", purpose: "details", pace: "target_date" };
+  const shown = ["background", "topic", "details", "target_date"].some((name) => fieldError(name));
+  const { purpose, area, topic } = answers;
 
   return (
     <QuestionPage
-      title={TITLES[question]}
-      intro={question === "stage" ? "Choose what best describes you today." : question === "purpose" ? `For ${topic}.` : undefined}
+      title={titleOf(question, answers)}
+      intro={question === "pace" ? `For ${topic}.` : undefined}
+      place={PLACES[question]}
+      picture={question === "topic" && area && area !== "other" ? AREAS[area].picture : undefined}
       number={index + 1}
       total={questions.length}
       exit={
@@ -138,43 +159,50 @@ function Questions({ onboarding, start, step, defaults }: Props) {
           </ButtonLink>
         )
       }
-      submitLabel={question === "pace" ? "Create my learning path" : "Continue"}
+      submitLabel={question === "pace" ? "Create my path" : "Continue"}
       busy={moving.busy}
       onBack={index > 0 ? () => goTo(index - 1) : undefined}
       onSubmit={(event: FormEvent) => moving.onSubmit(event)}
     >
-      {error && !fieldError(shownByField[question]) && <Notice tone="error">{error.message}</Notice>}
+      {error && !shown && <Notice tone="error">{error.message}</Notice>}
       {question === "stage" && (
         <StageQuestion {...answers} error={fieldError("background")} onChange={change} />
       )}
-      {question === "topic" && (
-        <TopicQuestion
-          topics={answers.topics}
-          single={!onboarding}
+      {question === "purpose" && <PurposeQuestion purpose={purpose} onChange={change} />}
+      {question === "area" && (
+        <AreaQuestion
+          area={area}
           text={text}
+          error={missing ? "Choose a category, or type what you want to learn." : undefined}
           onText={(value) => {
             setText(value);
-            setMissingTopic(false);
+            setMissing(false);
           }}
-          area={area}
-          onArea={setArea}
-          error={missingTopic ? "Add at least one topic, or type your own." : fieldError("topics")}
-          onChange={(topics) => {
-            setMissingTopic(false);
-            change({ topics });
+          onArea={(next) => {
+            setText("");
+            setMissing(false);
+            // A topic belongs to its category.
+            if (next !== area) change({ area: next, topic: "" });
           }}
         />
       )}
-      {question === "purpose" && (
-        <PurposeQuestion {...answers} error={fieldError("details")} onChange={change} />
+      {question === "topic" && area && (
+        <TopicQuestion
+          key={area}
+          area={area}
+          topic={topic}
+          error={fieldError("topic")}
+          onChange={(next) => change({ topic: next })}
+        />
       )}
-      {question === "pace" && (
+      {question === "pace" && purpose && (
         <>
           <PaceQuestion
             topic={topic}
+            purpose={purpose}
             pace={pace}
             onChange={setPace}
-            dateError={fieldError("target_date")}
+            errors={{ target_date: fieldError("target_date"), details: fieldError("details") }}
           />
           {usage && !usage.configured && (
             <Notice tone="info">
@@ -207,21 +235,20 @@ export function Onboarding() {
   if (!data) return <FullPageMessage title={error ?? "Loading"} />;
   const { status, step, ...answers } = data.profile;
   if (status === "finished") return <Navigate to="/learning" replace />;
+  // A choice made on the public site is only a start, so it never replaces an answer.
+  if (!answers.area) Object.assign(answers, recall());
   return <Questions onboarding start={answers} step={step} defaults={data.defaults} />;
 }
 
 /** The same questions for every later path, without the one about the learner. */
 export function NewPath() {
   const { data, error } = useLoaded<Loaded>(load);
-  const chosen: Topic | undefined = useLocation().state?.topic;
-  // Kept from the first render, because moving between steps replaces the state.
-  const [topic] = useState(chosen);
   if (!data) return <FullPageMessage title={error ?? "Loading"} />;
   return (
     <Questions
       onboarding={false}
-      start={{ stage: "", background: "", topics: topic ? [topic] : [], purpose: "", details: "" }}
-      step={topic ? 2 : 1}
+      start={{ stage: "", background: "", purpose: "", area: "", topic: "" }}
+      step={1}
       defaults={data.defaults}
     />
   );

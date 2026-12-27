@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Navigate, useLocation, useParams } from "react-router";
 
+import courtyard from "../art/scenes/library.webp";
 import { generatePath, type Goal, isWorking } from "../api/learning";
 import { useSubmit } from "../auth/useSubmit";
 import { Button } from "../components/Button";
@@ -11,17 +12,29 @@ import { useGoal } from "../learning/useGoal";
 
 const SLOW_QUEUE_MS = 20_000;
 
-/** Lines being drawn one after another, while there is no real path to show. */
-function Drafting() {
+/** Blank cards set down one after another across the courtyard, while there is no real path to show. */
+function SteppingCards() {
   return (
-    <div className="grid max-w-md gap-3" aria-hidden="true">
-      {["w-full bg-accent", "w-4/5 bg-amber", "w-3/5 bg-accent"].map((line, index) => (
-        <span
-          key={line}
-          className={`h-2.5 origin-left animate-fill rounded-full ${line}`}
-          style={{ animationDelay: `${index * 0.3}s` }}
-        />
-      ))}
+    <div
+      className="relative isolate overflow-hidden rounded-panel bg-sky px-5 py-10 sm:px-10 sm:py-14"
+      aria-hidden="true"
+    >
+      <img src={courtyard} alt="" className="absolute inset-0 -z-10 size-full object-cover" />
+      <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-4 sm:gap-5">
+        {["", "sm:mb-8", "sm:mb-16", "sm:mb-24"].map((height, index) => (
+          <div
+            key={height}
+            className={`grid min-h-32 animate-lay content-start gap-3 rounded-panel bg-card p-4 shadow-[0_12px_28px_rgb(37_54_43/0.16)] sm:min-h-40 ${height}`}
+            style={{ animationDelay: `${index * 0.5}s` }}
+          >
+            <span className="grid size-9 place-items-center rounded-full bg-sage font-display text-lg">
+              {index + 1}
+            </span>
+            <span className="h-2.5 w-4/5 rounded-full bg-line" />
+            <span className="h-2.5 w-3/5 rounded-full bg-line" />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -36,9 +49,12 @@ function Working({ goal }: { goal: Goal }) {
   }, [queued]);
 
   return (
-    <output className="grid max-w-xl gap-6">
-      <Drafting />
-      <p className="text-lg">Planning your path. This can take a minute or two, and you can leave this page.</p>
+    <output className="grid gap-6">
+      <SteppingCards />
+      <p className="text-lg">
+        Choosing the lessons and putting them in order for {goal.statement}. This can take a minute
+        or two, and you can leave this page.
+      </p>
       {queued && slow && (
         <p className="text-muted">
           Still waiting to start. If this continues, the server's background worker may not be
@@ -65,6 +81,11 @@ function Status({ id }: { id: number }) {
     reload();
   });
 
+  const working = isWorking(goal?.latest_job ?? null);
+  // Only a path that was planned while this page was open arrives with its lessons rising in.
+  const [watched, setWatched] = useState(false);
+  if (working && !watched) setWatched(true);
+
   if (error?.status === 404) return <Navigate to="/learning" replace />;
   if (!goal) {
     return (
@@ -79,13 +100,16 @@ function Status({ id }: { id: number }) {
   }
 
   const job = goal.latest_job;
-  const working = isWorking(job);
   const failure = starting.error?.message ?? problem ?? (job?.status === "failed" ? job.error : null);
   const path = goal.paths.find(({ status }) => status === "draft") ?? goal.paths[0];
-  if (path && !working && !failure) return <Navigate to={`/paths/${path.id}`} replace />;
+  if (path && !working && !failure) {
+    return (
+      <Navigate to={`/paths/${path.id}`} state={{ fresh: watched }} replace />
+    );
+  }
 
   return (
-    <Page title={goal.statement}>
+    <Page title={working ? "Planning your path" : goal.statement}>
       {working ? (
         <Working goal={goal} />
       ) : (

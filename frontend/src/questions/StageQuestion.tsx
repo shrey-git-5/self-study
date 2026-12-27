@@ -1,22 +1,25 @@
 import type { LearnerProfile } from "../api/learning";
-import { Choices } from "../components/Choices";
+import { type Choice, Choices } from "../components/Choices";
 import { Field } from "../components/Field";
-import type { IconName } from "../components/Icon";
 
 type Stage = Exclude<LearnerProfile["stage"], "">;
 
-const STAGES: Record<Stage, { label: string; icon: IconName }> = {
-  student: { label: "College or university student", icon: "cap" },
-  graduate: { label: "Recent graduate", icon: "ribbon" },
+const STAGES: Record<Stage, Choice> = {
+  student: { label: "College student", icon: "cap" },
   professional: { label: "Working professional", icon: "bag" },
-  independent: { label: "Independent learner", icon: "book" },
+  business: { label: "Business owner or freelancer", icon: "shop" },
+  job_seeker: { label: "Looking for work", icon: "search" },
+  homemaker: { label: "Homemaker", icon: "home" },
+  retired: { label: "Retired", icon: "cup" },
+  independent: { label: "Learning for myself", icon: "sprout" },
   other: { label: "Other", icon: "dots" },
 };
 
 const BACKGROUND: Partial<Record<Stage, string>> = {
   student: "What is your course? (optional)",
-  graduate: "What did you study? (optional)",
   professional: "What is your work? (optional)",
+  business: "What is your business? (optional)",
+  job_seeker: "What kind of work are you looking for? (optional)",
   other: "Describe it in a few words",
 };
 
@@ -32,17 +35,18 @@ export function StageQuestion({ stage, background, error, onChange }: Props) {
   return (
     <>
       <Choices
-        legend="Where are you in your learning journey?"
+        legend="What describes you best?"
         hideLegend
         options={STAGES}
         value={stage}
         // A course is not a job title, so the words go when the choice changes.
         onChange={(next) => onChange({ stage: next, background: "" })}
-        columns="sm:grid-cols-2 xl:grid-cols-3"
+        columns="sm:grid-cols-2"
       />
       {label && (
-        <div className="max-w-xl">
+        <div className="max-w-xl animate-rise">
           <Field
+            key={stage}
             label={label}
             type="text"
             maxLength={150}

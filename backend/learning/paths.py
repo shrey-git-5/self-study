@@ -14,7 +14,7 @@ from ai.models import GenerationJob
 from ai.provider import AIProvider, GenerationRequest
 from learning import tasks
 from learning.models import Goal, LearnerProfile, Lesson, Module, Path
-from learning.plans import PathPlan, PlanReply, check_plan, path_request
+from learning.plans import SIZES, PathPlan, PlanReply, check_plan, path_request
 
 MAX_MODULES = 30
 MAX_LESSONS_PER_MODULE = 40
@@ -57,7 +57,8 @@ def latest_jobs(goals: Sequence[Goal]) -> dict[int, GenerationJob]:
 def generate_draft(job: GenerationJob, provider: AIProvider) -> None:
     goal = Goal.objects.get(pk=job.target_id, user=job.user)
     request = request_for(goal, job.parameters["change_request"])
-    reply = generate(job, provider, request, PlanReply, check_plan)
+    size = SIZES[goal.purpose]
+    reply = generate(job, provider, request, PlanReply, lambda plan: check_plan(plan, size))
     if reply.path is None:
         raise GenerationFailed(GenerationJob.Error.UNSUITABLE)
     with completing(job):

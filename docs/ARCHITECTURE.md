@@ -148,8 +148,12 @@ reduced motion. The picture stays off pages where people read or work.
 
 The first-time questions and New path are the same screens (`questions/Questions.tsx`). First-time
 answers are saved on the server after each step; a later path keeps them in the page until the end.
-The step is in the address, so the browser's Back button works. Subject suggestions are a fixed list
-in `learning/subjects.ts`, and any other topic can be typed.
+The step is in the address, so the browser's Back button works. Categories and
+their example topics are a fixed list in `learning/areas.ts`, and anything else can be typed. A
+choice made on the public site waits in the browser's session storage until the account exists.
+
+What the learner wants decides how much is planned (`SIZES` in `learning/plans.py`): one lesson for
+today, a short course, or a full path. A plan of the wrong size is refused like any other bad reply.
 
 The public site uses paths we wrote (`landing/examples.ts`) and says that they are examples. It shows
 no learner numbers, reviews or features as available before they exist. When a feature listed under

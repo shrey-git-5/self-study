@@ -7,23 +7,17 @@ import {
   getProfile,
   type Goal,
   isWorking,
-  type LearnerProfile,
   listGoals,
-  updateProfile,
 } from "../api/learning";
 import { useLoaded } from "../auth/useLoaded";
-import { useSubmit } from "../auth/useSubmit";
 import { Button } from "../components/Button";
 import { ButtonLink } from "../components/ButtonLink";
 import { ConfirmButton } from "../components/ConfirmButton";
 import { Courtyard } from "../components/Courtyard";
-import { Icon } from "../components/Icon";
 import { Notice } from "../components/Notice";
 import { Page } from "../components/Page";
-import { AREAS } from "../learning/areas";
 import { duration, plural } from "../learning/format";
 import { PathBar } from "../learning/PathBar";
-import { isSame, type Topic } from "../learning/subjects";
 
 const FIRST_STEPS = [
   { title: "Say where you are", detail: "Your goal, your level now and the minutes you have each day." },
@@ -81,71 +75,13 @@ function GoalItem({ goal, onDeleted }: { goal: Goal; onDeleted: () => void }) {
   );
 }
 
-function SavedTopic({ topic, onRemove }: { topic: Topic; onRemove: () => Promise<void> }) {
-  const removing = useSubmit(onRemove);
-  return (
-    <li className="flex flex-wrap items-center gap-x-5 border-t border-line py-2">
-      <Icon name={AREAS[topic.area].icon} className="size-6 text-accent" />
-      <span className="min-w-0 flex-1 text-lg font-medium wrap-anywhere">{topic.name}</span>
-      <ButtonLink
-        variant="text"
-        to="/goals/new"
-        state={{ topic }}
-        aria-label={`Plan ${topic.name}`}
-      >
-        Plan this
-      </ButtonLink>
-      <Button
-        variant="text"
-        busy={removing.busy}
-        aria-label={`Remove ${topic.name}`}
-        onClick={() => void removing.run()}
-      >
-        Remove
-      </Button>
-      {removing.error && <p className="w-full text-danger">{removing.error.message}</p>}
-    </li>
-  );
-}
-
-/** Topics chosen in the first questions that have no goal yet. */
-function SavedTopics({
-  topics,
-  onChange,
-}: {
-  topics: Topic[];
-  onChange: (profile: LearnerProfile) => void;
-}) {
-  if (topics.length === 0) return null;
-  return (
-    <section className="mt-14 max-w-3xl">
-      <h2 className="mb-3 text-3xl leading-tight">Not planned yet</h2>
-      <ul>
-        {topics.map((topic) => (
-          <SavedTopic
-            key={topic.name}
-            topic={topic}
-            onRemove={async () =>
-              onChange(
-                await updateProfile({
-                  topics: topics.filter(({ name }) => !isSame(name, topic.name)),
-                }),
-              )
-            }
-          />
-        ))}
-      </ul>
-    </section>
-  );
-}
-
 export function Learning() {
   // A new object, even with the same page, loads the list again.
   const [query, setQuery] = useState({ page: 1 });
   const load = useCallback(() => listGoals(query.page), [query]);
   const showPage = (page: number) => setQuery({ page });
   const { data, error } = useLoaded<ResultPage<Goal>>(load);
-  const { data: profile, setData: setProfile, error: profileError } = useLoaded(getProfile);
+  const { data: profile, error: profileError } = useLoaded(getProfile);
 
   function onDeleted() {
     const wasLastRow = data?.results.length === 1 && query.page > 1;
@@ -175,7 +111,6 @@ export function Learning() {
             </li>
           ))}
         </ol>
-        {!unfinished && <SavedTopics topics={profile.topics} onChange={setProfile} />}
       </Page>
     );
   }
@@ -199,7 +134,6 @@ export function Learning() {
           </Button>
         </div>
       )}
-      {profile && data && <SavedTopics topics={profile.topics} onChange={setProfile} />}
     </Page>
   );
 }

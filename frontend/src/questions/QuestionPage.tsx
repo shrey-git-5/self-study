@@ -2,15 +2,19 @@ import { type FormEvent, type ReactNode, useEffect, useRef } from "react";
 import { Link } from "react-router";
 
 import { Button } from "../components/Button";
-import { Courtyard } from "../components/Courtyard";
 import { Icon } from "../components/Icon";
 import { Logo } from "../components/Logo";
+import { Scene } from "../components/Scene";
 
 interface Props {
   title: string;
   intro?: string;
   number: number;
   total: number;
+  /** How far along the courtyard walk this question is. */
+  place: number;
+  /** The chosen category, which grows out of its card on the page before. */
+  picture?: string;
   /** Leaves the questions: Skip for now, or Cancel. */
   exit: ReactNode;
   submitLabel: string;
@@ -26,6 +30,8 @@ export function QuestionPage({
   intro,
   number,
   total,
+  place,
+  picture,
   exit,
   submitLabel,
   busy,
@@ -43,10 +49,8 @@ export function QuestionPage({
   const last = number === total;
 
   return (
-    <div className="grid min-h-dvh lg:grid-cols-[minmax(20rem,32%)_1fr]">
-      <div className="relative max-lg:hidden">
-        <Courtyard shared focus={0.86} className="sticky top-0 h-dvh" />
-      </div>
+    <div className="grid min-h-dvh max-lg:grid-rows-[auto_1fr] lg:grid-cols-[minmax(20rem,32%)_1fr]">
+      <Scene at={place} className="relative h-32 sm:h-44 lg:sticky lg:top-0 lg:h-dvh" />
       <form onSubmit={onSubmit} className="flex min-w-0 flex-col px-5 pt-5 pb-8 sm:px-12 lg:pt-8">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <Link to="/learning" aria-label="Self Study" className="py-2">
@@ -65,14 +69,33 @@ export function QuestionPage({
           </div>
           <div className="ml-auto sm:ml-0">{exit}</div>
         </div>
-        <main className="w-full max-w-4xl pt-10 lg:pt-16">
-          <h1
-            ref={heading}
-            tabIndex={-1}
-            className="text-4xl leading-tight outline-none sm:text-5xl"
+        <main
+          className="w-full max-w-4xl pt-10 lg:pt-12"
+          style={{ viewTransitionName: "question" }}
+        >
+          <div
+            className={
+              picture
+                ? "flex min-h-40 items-center overflow-hidden rounded-panel bg-picture pl-5 sm:min-h-56 sm:pl-9"
+                : ""
+            }
           >
-            {title}
-          </h1>
+            <h1
+              ref={heading}
+              tabIndex={-1}
+              className={`flex-1 leading-tight outline-none sm:text-5xl ${picture ? "text-3xl" : "text-4xl"}`}
+            >
+              {title}
+            </h1>
+            {picture && (
+              <img
+                src={picture}
+                alt=""
+                className="w-36 self-end sm:w-72"
+                style={{ viewTransitionName: "subject" }}
+              />
+            )}
+          </div>
           {intro && <p className="mt-2 text-lg text-muted">{intro}</p>}
           <div className="mt-8 grid gap-7">{children}</div>
           <div className="mt-10 flex flex-wrap justify-between gap-3 border-t border-line pt-6">

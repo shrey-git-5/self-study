@@ -43,7 +43,7 @@ erDiagram
 
 | Table | Main columns | Rules |
 | --- | --- | --- |
-| `LearnerProfile` | user, stage, background, topics, purpose, details, step, status | One per user. The first-time questions, saved after each step. `background` is a course, a role or the learner's own words. `topics` is JSON, at most 10, each a name and an area, and holds what has no goal yet. Status is open, skipped or finished |
+| `LearnerProfile` | user, stage, background, purpose, area, topic, step, status | One per user. The first-time questions, saved after each step. `background` is a course, a role or the learner's own words. `purpose`, `area` and `topic` are cleared once they have become a goal. Status is open, skipped or finished |
 | `LearnerDefaults` | user, daily_minutes, language, style | One per user. Minutes from 10 to 720, or null for flexible. Updated by each new goal |
 | `Goal` | user, statement, area, level, purpose, details, daily_minutes, language, style, target_date | A snapshot, so changing the defaults does not alter old goals. Only `daily_minutes` can change afterwards. Flexible goals have no schedule |
 | `Path` | user, goal, title, overview, prerequisites, objectives, status, job | Status is draft, active or archived. At most one draft and one active path per goal (partial unique indexes) |
@@ -106,7 +106,7 @@ be lost.
 
 ## Transactions
 
-- Creating a goal also finishes the first-time questions and takes its topic off the saved list.
+- Creating a goal also finishes the first-time questions and clears what they said about the topic.
 - Accepting a draft path archives the current one in the same transaction.
 - Submitting an attempt locks it, scores it and saves the result together. A second submission gets
   the first result.
