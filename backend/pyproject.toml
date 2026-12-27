@@ -1,0 +1,64 @@
+[project]
+name = "self-study-backend"
+version = "0.1.0"
+description = "Django backend for the self-study portal"
+requires-python = "==3.13.*"
+dependencies = [
+    "argon2-cffi>=25.1.0",
+    "celery[redis]>=5.7.0",
+    "django==6.1.*",
+    "django-allauth[headless,socialaccount]==65.23.*",
+    "django-environ>=0.14.0",
+    "djangorestframework>=3.18.3",
+    "drf-spectacular>=0.30.0",
+    "gunicorn>=27.0.1",
+    "psycopg[binary]>=3.3.11",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "DJ", "C4", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/*" = ["S101", "S105", "S106"]
+"conftest.py" = ["S101", "S105"]
+"**/migrations/*" = ["E501", "RUF012"]
+
+[tool.mypy]
+plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
+strict = true
+
+[[tool.mypy.overrides]]
+module = ["allauth.*", "environ.*"]
+ignore_missing_imports = true
+
+[tool.django-stubs]
+django_settings_module = "config.settings"
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+pythonpath = ["."]
+addopts = "--strict-markers"
+
+[dependency-groups]
+dev = [
+    "celery-types>=0.26.0",
+    "django-stubs>=6.1.4",
+    "djangorestframework-stubs>=3.18.2",
+    "mypy>=2.5.0",
+    "pip-audit>=2.10.1",
+    "pytest>=9.2.0",
+    "pytest-django>=4.14.0",
+    "ruff>=0.17.8",
+]
+
+[[tool.mypy.overrides]]
+# django-stubs makes the admin classes generic; Django itself does not at runtime.
+module = ["*.admin"]
+disable_error_code = ["type-arg"]
