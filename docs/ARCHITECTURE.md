@@ -130,3 +130,17 @@ Node.js or uv was found, and nothing was listening on the ports this project use
 | Google OAuth client | Google sign-in | Free |
 | YouTube Data API key | Finding videos, from Phase 3 | Free, within the quota |
 | Gemini API key | Paths from Phase 3, study tools from Phase 4 | Free tier, or paid by use |
+
+## Public site and visual design
+
+The landing page is at `/`, outside the session provider, so it needs no request to the server and
+still opens when the server is down. Everything else waits for the session.
+
+The look is a study room: a marigold wall, cloth-bound books and a dark desk. Colours, type and
+spacing are defined once in `frontend/src/styles.css`. The recurring picture, `BookStack`, is drawn
+from data: one book for each module, first module at the bottom, thickness by study time. A module
+keeps its colour in the stack, the list, the editor and the weekly plan (`learning/books.ts`).
+
+The public site uses paths we wrote (`landing/examples.ts`) and says that they are examples. It shows
+no learner numbers, reviews or features as available before they exist. When a feature listed under
+"Studying here comes next" is finished, it moves out of that section.

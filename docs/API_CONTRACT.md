@@ -64,7 +64,7 @@ answer `200` with it, unless the request has `"regenerate": true`.
 
 | Method and path | Purpose |
 | --- | --- |
-| `GET, POST /goals/` | List with each goal's current paths and latest job, create |
+| `GET, POST /goals/` | List with each goal's current paths, the title and minutes of their modules, and the latest job. Create |
 | `GET, DELETE /goals/{id}/` | One goal, delete it with its paths |
 | `POST /goals/{id}/paths/` | **job** Generates a draft path, with an optional `change_request`. Replaces any earlier draft |
 | `GET, PATCH, DELETE /paths/{id}/` | Whole path with modules and lessons |

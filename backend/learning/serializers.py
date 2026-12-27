@@ -17,13 +17,21 @@ class LearnerDefaultsSerializer(serializers.ModelSerializer[LearnerDefaults]):
         fields: ClassVar[list[str]] = ["daily_minutes", "language", "style"]
 
 
+class ModuleSummarySerializer(serializers.ModelSerializer[Module]):
+    minutes = serializers.IntegerField(read_only=True)
+
+    class Meta:
+        model = Module
+        fields: ClassVar[list[str]] = ["id", "title", "minutes"]
+
+
 class PathSummarySerializer(serializers.ModelSerializer[Path]):
-    module_count = serializers.IntegerField(read_only=True)
+    modules = ModuleSummarySerializer(source="sized_modules", many=True, read_only=True)
     total_minutes = serializers.IntegerField(read_only=True)
 
     class Meta:
         model = Path
-        fields: ClassVar[list[str]] = ["id", "title", "status", "module_count", "total_minutes"]
+        fields: ClassVar[list[str]] = ["id", "title", "status", "modules", "total_minutes"]
 
 
 class GoalSerializer(serializers.ModelSerializer[Goal]):

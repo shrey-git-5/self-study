@@ -84,9 +84,11 @@ class TestGoals:
     ) -> None:
         for _ in range(3):
             create_path(client)
-        with django_assert_max_num_queries(8):
+        with django_assert_max_num_queries(9):
             results = client.get("/api/v1/goals/").json()["results"]
         assert [goal["paths"][0]["total_minutes"] for goal in results] == [195] * 3
+        sizes = [module["minutes"] for module in results[0]["paths"][0]["modules"]]
+        assert sizes == [105, 90]
         assert {goal["latest_job"]["status"] for goal in results} == {"succeeded"}
 
 

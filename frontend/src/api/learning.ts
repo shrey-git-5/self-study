@@ -1,4 +1,5 @@
 import type { Page } from "./auth";
+import { isoDate } from "../learning/format";
 import { request } from "./client";
 
 const BASE = "/api/v1";
@@ -59,11 +60,17 @@ export interface Job {
   created_at: string;
 }
 
+export interface ModuleSummary {
+  id: number;
+  title: string;
+  minutes: number;
+}
+
 export interface PathSummary {
   id: number;
   title: string;
   status: "draft" | "active";
-  module_count: number;
+  modules: ModuleSummary[];
   total_minutes: number;
 }
 
@@ -124,9 +131,7 @@ export const isWorking = (job: Job | null) =>
 
 /** The learner's own calendar date, as YYYY-MM-DD. */
 export function today(): string {
-  const now = new Date();
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  return isoDate(new Date());
 }
 
 export const getDefaults = () => get<Preferences>("/account/defaults/");

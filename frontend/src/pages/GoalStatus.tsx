@@ -11,6 +11,21 @@ import { useGoal } from "../learning/useGoal";
 
 const SLOW_QUEUE_MS = 20_000;
 
+/** Books being put down one after another, while there is no real path to show. */
+function GrowingStack() {
+  return (
+    <div className="grid motion-reduce:hidden" aria-hidden="true">
+      {["bg-accent", "bg-teal", "bg-vermilion"].map((cover, index) => (
+        <span
+          key={cover}
+          className={`h-11 animate-place rounded-[3px] ${cover}`}
+          style={{ animationDelay: `${(2 - index) * 0.3}s` }}
+        />
+      ))}
+    </div>
+  );
+}
+
 function Working({ goal }: { goal: Goal }) {
   const [slow, setSlow] = useState(false);
   const queued = goal.latest_job?.status === "queued";
@@ -22,7 +37,7 @@ function Working({ goal }: { goal: Goal }) {
 
   return (
     <output className="grid max-w-xl gap-3">
-      <p>Planning your path. This can take a minute or two, and you can leave this page.</p>
+      <p className="text-lg">Planning your path. This can take a minute or two, and you can leave this page.</p>
       {queued && slow && (
         <p className="text-muted">
           Still waiting to start. If this continues, the server's background worker may not be
@@ -69,7 +84,7 @@ function Status({ id }: { id: number }) {
   if (path && !working && !failure) return <Navigate to={`/paths/${path.id}`} replace />;
 
   return (
-    <Page title={goal.statement}>
+    <Page title={goal.statement} picture={working && <GrowingStack />}>
       {working ? (
         <Working goal={goal} />
       ) : (

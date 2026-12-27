@@ -1,4 +1,4 @@
-import type { Module } from "../api/learning";
+import type { Module, ModuleSummary } from "../api/learning";
 
 export function moveModule(modules: Module[], index: number, step: -1 | 1): Module[] {
   const next = [...modules];
@@ -29,3 +29,10 @@ export function moveLesson(
   neighbour.lessons.splice(step === 1 ? 0 : neighbour.lessons.length, 0, moved);
   return next;
 }
+
+export const summarise = (modules: Module[]): ModuleSummary[] =>
+  modules.map(({ id, title, lessons }) => ({
+    id,
+    title,
+    minutes: lessons.reduce((sum, lesson) => sum + lesson.estimated_minutes, 0),
+  }));

@@ -6,7 +6,7 @@ Mailpit.
 | Check | Result |
 | --- | --- |
 | Backend tests (`make test`) | 107 passed |
-| Browser tests (`make e2e`), Chromium | 15 passed |
+| Browser tests (`make e2e`), Chromium | 16 passed |
 | Ruff, mypy strict, tsc, oxlint | No problems |
 | Migrations match models | Yes |
 | `pip-audit`, `npm audit` | No known vulnerabilities |

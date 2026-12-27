@@ -36,8 +36,8 @@ interface SectionProps {
 
 function Section({ title, error, loading, children }: SectionProps) {
   return (
-    <section className="grid gap-4 border-t border-line py-8 md:grid-cols-[12rem_1fr]">
-      <h2 className="font-semibold">{title}</h2>
+    <section className="grid gap-4 border-t border-line py-10 first:border-t-0 first:pt-0 md:grid-cols-[17rem_1fr]">
+      <h2 className="text-2xl leading-tight">{title}</h2>
       <div className="grid gap-4" aria-busy={loading && !error}>
         {error && <Notice tone="error">{error}</Notice>}
         {loading ? !error && <p className="text-muted">Loading</p> : children}
@@ -65,7 +65,7 @@ function SignInMethods({ user }: { user: User }) {
       <ul className="grid gap-4">
         <li>
           <p className="font-medium">Password</p>
-          <p className="text-sm text-muted">
+          <p className="text-base text-muted">
             {user.has_usable_password
               ? "Every password sign-in also needs a code sent to your email address."
               : "Not set. You sign in with Google."}
@@ -74,7 +74,7 @@ function SignInMethods({ user }: { user: User }) {
         <li className="flex items-center justify-between gap-4">
           <div>
             <p className="font-medium">Google</p>
-            <p className="text-sm text-muted">
+            <p className="text-base text-muted">
               {google
                 ? google.display
                 : availability === "unavailable"
@@ -118,13 +118,13 @@ function SessionRow({
     <li className="flex items-center justify-between gap-4">
       <div>
         <p className="font-medium">{browser}</p>
-        <p className="text-sm text-muted">
+        <p className="text-base text-muted">
           {session.ip}, signed in {dateTime.format(session.created_at * 1000)}
         </p>
-        {ending.error && <p className="text-sm text-danger">{ending.error.message}</p>}
+        {ending.error && <p className="text-base text-danger">{ending.error.message}</p>}
       </div>
       {session.is_current ? (
-        <span className="text-sm whitespace-nowrap text-muted">This browser</span>
+        <span className="text-base whitespace-nowrap text-muted">This browser</span>
       ) : (
         <Button
           variant="secondary"
@@ -162,10 +162,10 @@ function RecentActivity() {
         {data?.results.map((event) => (
           <li key={event.id} className="grid gap-x-4 sm:grid-cols-[1fr_auto]">
             <span>{event.description}</span>
-            <time dateTime={event.created_at} className="text-sm text-muted tabular-nums">
+            <time dateTime={event.created_at} className="text-base text-muted tabular-nums">
               {dateTime.format(new Date(event.created_at))}
             </time>
-            <span className="text-sm text-muted">
+            <span className="text-base text-muted">
               {describeBrowser(event.user_agent)}
               {event.ip_address && `, ${event.ip_address}`}
             </span>

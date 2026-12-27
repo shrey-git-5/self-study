@@ -120,7 +120,7 @@ export function EnterCode({ step }: { step: keyof typeof STEPS }) {
           Continue
         </Button>
       </form>
-      <div className="flex justify-between text-sm">
+      <div className="flex justify-between text-base">
         <Button
           variant="text"
           busy={resending.busy}

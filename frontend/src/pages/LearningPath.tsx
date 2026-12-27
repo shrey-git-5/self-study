@@ -9,18 +9,20 @@ import {
   getPath,
   getSchedule,
   isWorking,
-  LESSON_KINDS,
-  type Module,
   type Path,
   type Schedule,
 } from "../api/learning";
 import { useSubmit } from "../auth/useSubmit";
+import { BookStack } from "../components/BookStack";
 import { Button } from "../components/Button";
 import { ConfirmButton } from "../components/ConfirmButton";
 import { TextArea } from "../components/Field";
 import { Notice } from "../components/Notice";
 import { Page } from "../components/Page";
+import { cloth } from "../learning/books";
 import { calendarDate, duration, plural } from "../learning/format";
+import { ModuleDetails } from "../learning/ModuleDetails";
+import { summarise } from "../learning/order";
 import { PathEditor } from "../learning/PathEditor";
 
 interface Loaded {
@@ -46,22 +48,25 @@ function usePath(id: number) {
 }
 
 function Timing({ path, schedule }: { path: Path; schedule: Schedule }) {
-  if (!schedule.finishes_on) return null;
-  const { target_date, finishes_on, minutes_needed, total_minutes, days } = schedule;
+  const { finishes_on, total_minutes, days } = schedule;
+  if (!finishes_on) return null;
   return (
-    <div className="grid gap-3">
-      <p>
-        {duration(total_minutes)} in all. At {path.goal.daily_minutes} minutes every day, you would
-        finish on {calendarDate(finishes_on)}, after {plural(days.length, "day")}.
-      </p>
-      {target_date && finishes_on > target_date && (
-        <Notice tone="error">
-          That is later than your date of {calendarDate(target_date)}.{" "}
-          {minutes_needed && `Finishing by then would take about ${minutes_needed} minutes a day. `}
-          You can remove lessons, or ask for a shorter version.
-        </Notice>
-      )}
-    </div>
+    <p className="font-semibold">
+      {duration(total_minutes)} in all. At {path.goal.daily_minutes} minutes every day, you would
+      finish on {calendarDate(finishes_on)}, after {plural(days.length, "day")}.
+    </p>
+  );
+}
+
+function Late({ schedule }: { schedule: Schedule }) {
+  const { target_date, finishes_on, minutes_needed } = schedule;
+  if (!target_date || !finishes_on || finishes_on <= target_date) return null;
+  return (
+    <Notice tone="error">
+      This runs past your date of {calendarDate(target_date)}.{" "}
+      {minutes_needed && `Finishing by then would take about ${minutes_needed} minutes a day. `}
+      You can remove lessons, or ask for a shorter version.
+    </Notice>
   );
 }
 
@@ -69,7 +74,7 @@ function BrokenDependencies({ path }: { path: Path }) {
   if (path.broken_dependencies.length === 0) return null;
   const titles = new Map(path.modules.map((module) => [module.id, module.title]));
   return (
-    <output className="grid gap-1 rounded-control bg-surface px-3 py-2.5 text-sm">
+    <output className="grid gap-1 rounded-control bg-surface px-3 py-2.5 text-base">
       {path.broken_dependencies.map(({ module, requires }) => (
         <p key={`${module}-${requires}`}>
           "{titles.get(module)}" now comes before "{titles.get(requires)}", which it builds on.
@@ -79,66 +84,45 @@ function BrokenDependencies({ path }: { path: Path }) {
   );
 }
 
-function ModuleDetails({ module, number }: { module: Module; number: number }) {
-  return (
-    <li className="grid gap-4 border-t border-line py-8 md:grid-cols-[16rem_1fr]">
-      <div>
-        <h3 className="text-lg font-semibold">
-          {number}. {module.title}
-        </h3>
-        <p className="mt-1 text-sm text-muted">
-          {duration(module.lessons.reduce((sum, lesson) => sum + lesson.estimated_minutes, 0))}
-        </p>
-      </div>
-      <div className="grid gap-5">
-        {module.summary && <p>{module.summary}</p>}
-        <ol className="grid gap-4">
-          {module.lessons.map((lesson) => (
-            <li key={lesson.id} className="grid grid-cols-[1fr_auto] gap-x-4">
-              <p className="font-medium">
-                {lesson.title}
-                {lesson.kind !== "lesson" && (
-                  <span className="font-normal text-muted">, {LESSON_KINDS[lesson.kind].toLowerCase()}</span>
-                )}
-              </p>
-              <span className="text-sm text-muted tabular-nums">
-                {duration(lesson.estimated_minutes)}
-              </span>
-              {lesson.description && <p className="text-sm text-muted">{lesson.description}</p>}
-            </li>
-          ))}
-        </ol>
-      </div>
-    </li>
-  );
-}
-
 function WeekPlan({ path, schedule }: { path: Path; schedule: Schedule }) {
-  const titles = new Map(
-    path.modules.flatMap((module) => module.lessons.map((lesson) => [lesson.id, lesson.title])),
+  const lessons = new Map(
+    path.modules.flatMap((module, index) =>
+      module.lessons.map((lesson) => [lesson.id, { title: lesson.title, cover: cloth(index).cover }]),
+    ),
   );
   const weeks = Array.from({ length: Math.ceil(schedule.days.length / 7) }, (_, week) =>
     schedule.days.slice(week * 7, week * 7 + 7),
   );
   return (
-    <div className="grid gap-2">
+    <div>
       {weeks.map((days, week) => (
-        <details key={days[0]?.date} open={week === 0} className="border-t border-line py-3">
-          <summary className="cursor-pointer font-medium">
+        <details key={days[0]?.date} open={week === 0} className="border-t border-line py-4">
+          <summary className="text-lg font-semibold">
             Week {week + 1}
             {days[0] && `, from ${calendarDate(days[0].date)}`}
           </summary>
-          <ul className="mt-3 grid gap-2">
+          <ul className="mt-4 grid gap-1.5">
             {days.map((day) => (
-              <li key={day.date} className="grid gap-x-4 sm:grid-cols-[8rem_1fr]">
-                <span className="text-sm text-muted">
+              <li key={day.date} className="grid gap-x-4 gap-y-1 sm:grid-cols-[7.5rem_1fr]">
+                <span className="self-center text-muted">
                   {calendarDate(day.date, { weekday: "short", day: "numeric", month: "short" })}
                 </span>
-                <span>
-                  {day.sessions
-                    .map(({ lesson_id, minutes }) => `${titles.get(lesson_id)} (${minutes} min)`)
-                    .join(", ")}
-                </span>
+                <ul className="flex min-w-0 gap-1">
+                  {day.sessions.map(({ lesson_id, minutes }) => {
+                    const lesson = lessons.get(lesson_id);
+                    const label = `${lesson?.title}, ${minutes} min`;
+                    return (
+                      <li
+                        key={lesson_id}
+                        title={label}
+                        className={`min-w-0 truncate rounded-[3px] px-3 py-2 leading-snug ${lesson?.cover}`}
+                        style={{ flex: `${minutes} 1 0` }}
+                      >
+                        {label}
+                      </li>
+                    );
+                  })}
+                </ul>
               </li>
             ))}
           </ul>
@@ -210,7 +194,7 @@ function List({ title, items }: { title: string; items: string[] }) {
   if (items.length === 0) return null;
   return (
     <div>
-      <h2 className="mb-2 font-semibold">{title}</h2>
+      <h2 className="mb-2 text-2xl leading-tight">{title}</h2>
       <ul className="grid list-disc gap-1 pl-5">
         {items.map((item) => (
           <li key={item}>{item}</li>
@@ -233,7 +217,15 @@ function PathPage({ path, schedule, reload }: { path: Path; schedule: Schedule; 
   return (
     <Page
       title={path.title}
-      intro={isDraft ? `Draft for: ${path.goal.statement}` : `Goal: ${path.goal.statement}`}
+      intro={
+        <>
+          <p>
+            {isDraft ? "Draft for" : "Goal"}: {path.goal.statement}
+          </p>
+          <Timing path={path} schedule={schedule} />
+        </>
+      }
+      picture={<BookStack modules={summarise(path.modules)} height={250} labelled linked={!editing} />}
       actions={
         editing ? (
           <Button onClick={() => setMode("read")}>Finish editing</Button>
@@ -268,39 +260,39 @@ function PathPage({ path, schedule, reload }: { path: Path; schedule: Schedule; 
       }
     >
       {mode === "request" && <ChangeRequest path={path} onDone={() => setMode("read")} />}
-      <div className="grid gap-6 pb-8">
+      <div className="mb-10 grid gap-3 empty:hidden">
         {accepting.error && <Notice tone="error">{accepting.error.message}</Notice>}
         <OtherVersion path={path} />
+        <Late schedule={schedule} />
         <BrokenDependencies path={path} />
-        {!editing && <p className="max-w-2xl">{path.overview}</p>}
-        <Timing path={path} schedule={schedule} />
-        {!editing && (
-          <div className="grid gap-6 sm:grid-cols-2">
-            <List title="You will be able to" items={path.objectives} />
-            <List title="Before you start" items={path.prerequisites} />
-          </div>
-        )}
       </div>
-      <h2 className="sr-only">Modules</h2>
       {editing ? (
         <PathEditor path={path} onSaved={reload} />
       ) : (
-        <>
-          <ol>
-            {path.modules.map((module, index) => (
-              <ModuleDetails key={module.id} module={module} number={index + 1} />
-            ))}
-          </ol>
-          {schedule.days.length > 0 && (
-            <section>
-              <h2 className="mt-4 mb-4 text-xl font-semibold">Week by week</h2>
-              <p className="mb-4 text-sm text-muted">
-                Counted from today, studying {path.goal.daily_minutes} minutes every day.
-              </p>
-              <WeekPlan path={path} schedule={schedule} />
-            </section>
-          )}
-        </>
+        <div className="grid gap-x-16 gap-y-12 lg:grid-cols-[1fr_18rem]">
+          <aside className="grid content-start gap-8 lg:order-last">
+            {path.overview && <p className="text-lg leading-snug">{path.overview}</p>}
+            <List title="You will be able to" items={path.objectives} />
+            <List title="Before you start" items={path.prerequisites} />
+          </aside>
+          <div className="min-w-0">
+            <h2 className="sr-only">Modules</h2>
+            <ol>
+              {path.modules.map((module, index) => (
+                <ModuleDetails key={module.id} module={module} index={index} />
+              ))}
+            </ol>
+            {schedule.days.length > 0 && (
+              <section className="mt-10">
+                <h2 className="text-4xl leading-none">Week by week</h2>
+                <p className="mt-2 mb-6 text-muted">
+                  Counted from today, studying {path.goal.daily_minutes} minutes every day.
+                </p>
+                <WeekPlan path={path} schedule={schedule} />
+              </section>
+            )}
+          </div>
+        </div>
       )}
     </Page>
   );
@@ -314,7 +306,12 @@ export function LearningPath() {
 function LoadedPath({ id }: { id: number }) {
   const { loaded, error, reload } = usePath(id);
   if (error?.status === 404) return <Navigate to="/learning" replace />;
-  if (error) return <Notice tone="error">{error.message}</Notice>;
-  if (!loaded) return <p className="text-muted">Loading</p>;
+  if (error || !loaded) {
+    return (
+      <Page title="Your path">
+        {error ? <Notice tone="error">{error.message}</Notice> : <p className="text-muted">Loading</p>}
+      </Page>
+    );
+  }
   return <PathPage {...loaded} reload={reload} />;
 }

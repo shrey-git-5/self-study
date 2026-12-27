@@ -57,7 +57,7 @@ function GoalForm({ defaults }: { defaults: Preferences }) {
   const isFieldError = FIELDS.some((field) => error?.forField(field));
 
   return (
-    <form onSubmit={onSubmit} className="grid max-w-xl gap-6">
+    <form onSubmit={onSubmit} className="grid max-w-2xl gap-7">
       {error && !isFieldError && <Notice tone="error">{error.message}</Notice>}
       <TextArea
         label="What do you want to learn?"
@@ -135,16 +135,32 @@ export function NewGoal() {
   return (
     <Page
       title="New goal"
-      intro="Your answers go to an AI service to plan the path. Your name and email address do not."
+      intro={
+        <p>Your answers go to an AI service to plan the path. Your name and email address do not.</p>
+      }
     >
-      <div className="grid gap-6">
-        {error && <Notice tone="error">{error}</Notice>}
-        {usage && !usage.configured && (
-          <Notice tone="error">
-            Paths cannot be generated on this server yet. It needs a Gemini API key.
-          </Notice>
-        )}
-        {defaults ? <GoalForm defaults={defaults} /> : !error && <p className="text-muted">Loading</p>}
+      <div className="grid gap-x-16 gap-y-10 lg:grid-cols-[1fr_18rem]">
+        <div className="grid content-start gap-6">
+          {error && <Notice tone="error">{error}</Notice>}
+          {usage && !usage.configured && (
+            <Notice tone="error">
+              Paths cannot be generated on this server yet. It needs a Gemini API key.
+            </Notice>
+          )}
+          {defaults ? (
+            <GoalForm defaults={defaults} />
+          ) : (
+            !error && <p className="text-muted">Loading</p>
+          )}
+        </div>
+        <aside className="grid content-start gap-3">
+          <h2 className="text-2xl leading-tight">Goals that plan well</h2>
+          <p>
+            Name something you could show someone at the end. "Build a budget sheet that updates
+            itself" plans better than "learn Excel".
+          </p>
+          <p>One goal at a time. A wide subject becomes a long path with shallow lessons.</p>
+        </aside>
       </div>
     </Page>
   );

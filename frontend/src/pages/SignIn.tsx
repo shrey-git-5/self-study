@@ -43,7 +43,7 @@ export function SignIn({ notice }: { notice?: string }) {
         </Button>
       </form>
       <GoogleButton />
-      <p className="flex justify-between text-sm">
+      <p className="flex justify-between text-base">
         <Link to="/sign-up" className="text-accent underline underline-offset-4">
           Create an account
         </Link>

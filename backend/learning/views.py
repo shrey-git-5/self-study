@@ -1,6 +1,6 @@
 from typing import Any
 
-from django.db.models import Count, Prefetch, QuerySet, Sum
+from django.db.models import Prefetch, QuerySet, Sum
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.exceptions import APIException
@@ -44,8 +44,14 @@ def with_current_paths(goals: QuerySet[Goal]) -> QuerySet[Goal]:
     summaries = (
         Path.objects.filter(status__in=EDITABLE)
         .annotate(
-            module_count=Count("modules", distinct=True),
             total_minutes=Sum("modules__lessons__estimated_minutes", default=0),
+        )
+        .prefetch_related(
+            Prefetch(
+                "modules",
+                Module.objects.annotate(minutes=Sum("lessons__estimated_minutes", default=0)),
+                to_attr="sized_modules",
+            )
         )
         .order_by("status")
     )

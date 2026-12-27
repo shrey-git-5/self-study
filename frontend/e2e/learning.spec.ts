@@ -16,8 +16,26 @@ const title = "Python for a first data project";
 
 test("the landing page leads to registration", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Create an account" }).click();
+  await page.getByRole("link", { name: "Create an account" }).first().click();
   await expect(page).toHaveURL(/\/sign-up$/);
+});
+
+test("the public site works without the server", async ({ page }) => {
+  await page.route(/\/(api|_allauth)\//, (route) => route.abort());
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Learn anything, in the right order.",
+  );
+
+  await page.getByText("Spoken Spanish").click();
+  await expect(page.getByText("Sounds and greetings").first()).toBeVisible();
+
+  // 9 h 30 min of lessons.
+  await page.getByLabel("45 minutes a day").fill("60");
+  await expect(page.getByText("10 days", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Move Everyday present tense down" }).click();
+  await expect(page.getByText(/^Builds on "Everyday present tense"/)).toBeVisible();
 });
 
 test("a goal becomes a path that can be accepted", async ({ page, request }) => {
@@ -30,7 +48,7 @@ test("a goal becomes a path that can be accepted", async ({ page, request }) => 
   await page.getByRole("button", { name: "Use this path" }).click();
   await expect(page.getByRole("button", { name: "Use this path" })).toHaveCount(0);
 
-  await page.getByRole("link", { name: "Learning" }).click();
+  await page.getByRole("link", { name: "Learning", exact: true }).click();
   await expect(page.getByText("2 modules, 3 h 15 min")).toBeVisible();
 
   // The next goal starts with the same preferences.
@@ -91,7 +109,7 @@ test("a goal can be deleted", async ({ page, request }) => {
   await register(page, request);
   await createPath(page);
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
-  await page.getByRole("link", { name: "Learning" }).click();
+  await page.getByRole("link", { name: "Learning", exact: true }).click();
   await page.getByRole("button", { name: `Delete ${title}` }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
   await expect(page.getByRole("link", { name: "Set your first goal" })).toBeVisible();

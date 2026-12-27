@@ -28,19 +28,19 @@ function Labelled({
   return (
     <div className="grid gap-1.5">
       <div className="flex items-baseline justify-between">
-        <label htmlFor={id} className="text-sm font-medium">
+        <label htmlFor={id} className="font-semibold">
           {label}
         </label>
         {action}
       </div>
       {children({ id, "aria-invalid": error ? true : undefined, "aria-describedby": describedBy })}
       {hint && !error && (
-        <p id={`${id}-hint`} className="text-sm text-muted">
+        <p id={`${id}-hint`} className="text-base text-muted">
           {hint}
         </p>
       )}
       {error && (
-        <p id={`${id}-error`} className="text-sm text-danger">
+        <p id={`${id}-error`} className="text-base text-danger">
           {error}
         </p>
       )}
@@ -63,7 +63,7 @@ export function Field({
       type="button"
       aria-pressed={revealed}
       onClick={() => setRevealed(!revealed)}
-      className="text-sm text-accent hover:text-accent-strong"
+      className="text-base text-accent hover:text-accent-strong"
     >
       {revealed ? "Hide" : "Show"} password
     </button>

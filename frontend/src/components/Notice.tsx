@@ -5,7 +5,7 @@ export function Notice({ tone, children }: { tone: "info" | "error"; children: R
   return (
     <p
       role={isError ? "alert" : "status"}
-      className={`rounded-control px-3 py-2.5 text-sm ${
+      className={`rounded-control px-3 py-2.5 ${
         isError ? "bg-danger-surface text-danger" : "bg-surface text-ink"
       }`}
     >

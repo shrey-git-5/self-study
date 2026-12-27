@@ -19,7 +19,9 @@ import { Button } from "../components/Button";
 import { ConfirmButton } from "../components/ConfirmButton";
 import { Field, Select, TextArea } from "../components/Field";
 import { Notice } from "../components/Notice";
+import { cloth } from "./books";
 import { duration } from "./format";
+import { MoveButtons } from "./MoveButtons";
 import { moveLesson, moveModule } from "./order";
 
 interface FormProps {
@@ -130,37 +132,6 @@ function LessonForm({ moduleId, lesson, onDone, onSaved }: FormProps & { moduleI
   );
 }
 
-interface MoveProps {
-  name: string;
-  busy: boolean;
-  canMoveUp: boolean;
-  canMoveDown: boolean;
-  onMove: (step: -1 | 1) => void;
-}
-
-function MoveButtons({ name, busy, canMoveUp, canMoveDown, onMove }: MoveProps) {
-  return (
-    <>
-      <Button
-        variant="text"
-        disabled={busy || !canMoveUp}
-        aria-label={`Move ${name} up`}
-        onClick={() => onMove(-1)}
-      >
-        Up
-      </Button>
-      <Button
-        variant="text"
-        disabled={busy || !canMoveDown}
-        aria-label={`Move ${name} down`}
-        onClick={() => onMove(1)}
-      >
-        Down
-      </Button>
-    </>
-  );
-}
-
 interface Props {
   path: Path;
   /** Fetches the path again after a change. */
@@ -202,10 +173,15 @@ export function PathEditor({ path, onSaved }: Props) {
               <ModuleForm pathId={path.id} module={module} onDone={close} onSaved={onSaved} />
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-x-4">
-                <h3 className="text-lg font-semibold">
-                  {index + 1}. {module.title}
+                <h3 className="flex items-center gap-3 font-display text-2xl font-bold">
+                  <span
+                    className={`grid size-9 shrink-0 place-items-center rounded-[3px] text-xl ${cloth(index).cover}`}
+                  >
+                    {index + 1}
+                  </span>
+                  {module.title}
                 </h3>
-                <div className="flex gap-4 text-sm">
+                <div className="flex items-center gap-4 text-base">
                   <MoveButtons
                     name={module.title}
                     busy={saving}
@@ -246,14 +222,14 @@ export function PathEditor({ path, onSaved }: Props) {
                       onSaved={onSaved}
                     />
                   ) : (
-                    <div className="flex flex-wrap items-center justify-between gap-x-4">
+                    <div className="flex flex-wrap items-center justify-between gap-x-4 border-t border-line py-1">
                       <p>
                         {lesson.title}{" "}
-                        <span className="text-sm text-muted">
+                        <span className="text-base text-muted">
                           {duration(lesson.estimated_minutes)}
                         </span>
                       </p>
-                      <div className="flex gap-4 text-sm">
+                      <div className="flex items-center gap-4 text-base">
                         <MoveButtons
                           name={lesson.title}
                           busy={saving}
@@ -295,7 +271,7 @@ export function PathEditor({ path, onSaved }: Props) {
             ) : (
               <Button
                 variant="text"
-                className="text-sm"
+                className="mt-1"
                 aria-label={`Add a lesson to ${module.title}`}
                 onClick={() => setOpen(`new-lesson-${module.id}`)}
               >

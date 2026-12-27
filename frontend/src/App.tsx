@@ -8,7 +8,6 @@ import { EnterCode } from "./pages/EnterCode";
 import { ForgotPassword } from "./pages/ForgotPassword";
 import { GoalStatus } from "./pages/GoalStatus";
 import { GoogleCallback } from "./pages/GoogleCallback";
-import { Landing } from "./pages/Landing";
 import { Learning } from "./pages/Learning";
 import { LearningPath } from "./pages/LearningPath";
 import { NewGoal } from "./pages/NewGoal";
@@ -62,7 +61,6 @@ export function App() {
   return (
     <Routes>
       {reset}
-      <Route path="/" element={<Landing />} />
       <Route path="/sign-in" element={<SignIn />} />
       <Route path="/sign-up" element={<SignUp />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />

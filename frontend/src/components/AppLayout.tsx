@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from "react-router";
+import { Link, NavLink, Outlet } from "react-router";
 
 import { signOut } from "../api/auth";
 import { useSession } from "../auth/session";
@@ -25,17 +25,17 @@ export function AppLayout() {
       >
         Skip to content
       </a>
-      <header className="border-b border-line">
-        <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-x-6 px-6">
-          <span className="py-3">
+      <header>
+        <div className="gutter flex flex-wrap items-center gap-x-8">
+          <Link to="/learning" aria-label="Self Study" className="py-3">
             <Logo />
-          </span>
+          </Link>
           <nav aria-label="Main" className="order-last flex gap-6 sm:order-none">
             {LINKS.map(({ to, label }) => (
               <NavLink
                 key={to}
                 to={to}
-                className="border-b-2 border-transparent py-4 text-muted hover:text-ink aria-[current=page]:border-accent aria-[current=page]:text-ink"
+                className="border-y-4 border-transparent py-3.5 font-medium text-muted hover:text-ink aria-[current=page]:border-b-accent aria-[current=page]:text-ink"
               >
                 {label}
               </NavLink>
@@ -49,7 +49,7 @@ export function AppLayout() {
         </div>
       </header>
       {signingOut.error && <Notice tone="error">{signingOut.error.message}</Notice>}
-      <main id="content" className="mx-auto max-w-4xl px-6 py-10">
+      <main id="content">
         <Outlet />
       </main>
     </>
