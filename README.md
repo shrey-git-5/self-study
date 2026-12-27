@@ -12,25 +12,36 @@ Learning features are not built yet.
 - [uv](https://docs.astral.sh/uv/), which also installs Python 3.13 if it is missing
 - Node.js 22.22 or newer, for the client's build tools only
 
-On a Mac with Homebrew: `brew install uv node`, then `brew install --cask docker-desktop`, and open
-Docker once so that it starts.
+On a Mac with [Homebrew](https://brew.sh/):
+
+```sh
+brew install uv node
+brew install --cask docker-desktop
+open -a Docker   # accept the terms, then wait until it says the engine is running
+```
 
 ## First run
 
 ```sh
+git clone https://github.com/shrey-git-5/self-study.git
+cd self-study
 make setup     # creates .env with generated secrets, the virtual environment and node_modules
 make infra     # PostgreSQL, Redis and Mailpit, on loopback ports
 make migrate
 ```
 
-Then, in separate terminals:
+Then keep these two running, each in its own terminal in this folder:
 
 ```sh
-make backend   # http://127.0.0.1:8000
-make frontend  # http://localhost:5173, the address to open
-make worker    # background jobs
-make beat      # schedules the daily clean-up jobs
+make backend
+make frontend
 ```
+
+Open <http://localhost:5173>. Next time, open Docker, then run `make infra` and these two again.
+After pulling changes, run `make setup` and `make migrate` first.
+
+The daily clean-up of old sessions and log entries also needs `make worker` and `make beat`. The
+application works without them for now.
 
 Verification codes and reset links arrive in Mailpit at <http://127.0.0.1:8025>.
 
