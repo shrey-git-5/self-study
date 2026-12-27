@@ -62,6 +62,9 @@ Each requirement has an identifier that tests and pull requests refer to.
 | LP-4 | A learner can rename, reorder, add and remove modules and lessons. Reordering that breaks a dependency gives a warning |
 | LP-5 | Regenerating creates a new draft. The current path and its progress remain until the learner accepts the draft |
 | LP-6 | No subject has a built-in curriculum |
+| LP-7 | A path goes from basic to medium to advanced, and the page shows which is which |
+| LP-8 | A path is about the topic as it was typed. What a learner says about themselves never narrows it, and is not sent to the AI |
+| LP-9 | The first path of a goal can be used at once. Only later versions wait to be accepted |
 
 ### Videos
 
@@ -69,7 +72,7 @@ Each requirement has an identifier that tests and pull requests refer to.
 | --- | --- |
 | VI-1 | Every video and playlist comes from a YouTube Data API response. The AI may choose among returned IDs and cannot supply one |
 | VI-2 | Each result shows its thumbnail, title, channel, duration, publication date, language where YouTube gives one, a YouTube link and the reason it was suggested |
-| VI-3 | Filters: level, language, duration, video or playlist, and order |
+| VI-3 | A learner can search in their own words or paste a link. Filters and playlists are not built |
 | VI-4 | View count is not used to choose a video |
 | VI-5 | A level shown on a video is labelled as this application's estimate |
 | VI-6 | Removed, private or non-embeddable videos are detected and a replacement is offered |
@@ -81,9 +84,12 @@ Each requirement has an identifier that tests and pull requests refer to.
 | WS-1 | Official YouTube player with module navigation, lesson information and progress |
 | WS-2 | The position is saved and the lesson resumes there |
 | WS-3 | The learner marks a lesson complete. Watching alone does not |
-| WS-4 | Notes, quiz, flashcards, exercises and tutor open beside the video, not over it |
+| WS-4 | Summary, notes, questions and the test are always beside the video, not over it |
 
 ### Study tools
+
+Built: ST-1 to ST-4 and ST-7, without choosing to regenerate, a difficulty for each question, or material
+for a video that cannot be analysed. ST-5 and ST-6 are not built.
 
 | ID | Requirement |
 | --- | --- |
@@ -97,6 +103,9 @@ Each requirement has an identifier that tests and pull requests refer to.
 
 ### Progress
 
+Built: completed lessons, the next lesson in order, and test results with the lessons to go over again.
+PR-2 is not built, because a test asks one or two questions on each lesson.
+
 | ID | Requirement |
 | --- | --- |
 | PR-1 | Every number is calculated from stored activity. With no activity, the page says so |
@@ -107,15 +116,15 @@ Each requirement has an identifier that tests and pull requests refer to.
 
 | Page | Phase | Page | Phase |
 | --- | --- | --- | --- |
-| Landing | 2 | Learning path details | 3 |
-| Registration | Built | Video workspace | 3 |
-| Sign in | Built | My courses | 3 |
-| Email verification | Built | Explore resources | 3 |
-| Sign-in code | Built | Notes library | 4 |
-| Password recovery | Built | Quiz and practice centre | 4 |
+| Landing | Built | Learning path details | Built |
+| Registration | Built | Video workspace | Built |
+| Sign in | Built | My courses | Built |
+| Email verification | Built | Explore resources | Built |
+| Sign-in code | Built | Notes library | Built |
+| Password recovery | Built | Tests | Built |
 | Profile and settings | 2, extended in 3 | Flashcards | 4 |
-| Onboarding | 3 | Progress analytics | 3, extended in 4 |
-| Dashboard | 3 | Create learning path | 3 |
+| Onboarding | Built | Progress analytics | 3, extended in 4 |
+| Dashboard | Built | Create learning path | Built |
 
 Onboarding and "create learning path" share one form. Onboarding is its first use.
 

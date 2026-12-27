@@ -1,7 +1,5 @@
 # Architecture
 
-Status: the parts marked *built* exist. The rest is proposed.
-
 ## Overview
 
 A modular monolith: one Django project, one database, and one worker process running the same code.
@@ -29,22 +27,19 @@ YouTube's own player, and to nothing else. Every published port is bound to 127.
 | --- | --- | --- |
 | `accounts` | User, django-allauth customisation | Built |
 | `security` | Authentication log and clean-up | Built |
-| `learning` | Defaults, goals, paths, modules, lessons, schedule. Progress and recommendations to come | Partly built |
-| `videos` | YouTube client, resources, search cache, search quota | Phase 3 |
+| `learning` | Defaults, goals, paths, modules, lessons, schedule, progress | Built |
+| `videos` | YouTube client, suggestions for lessons, search quota | Built |
 | `ai` | Provider interface, jobs, usage, limits | Built |
-| `study` | Video outlines, notes, flashcards, exercises, tutor | Phase 4 |
-| `assessments` | Quizzes, attempts, results by concept | Phase 4 |
+| `study` | The lesson page: notes, questions and tests | Built |
 
 The brief lists more domains than this. Preferences, paths, lessons and progress change together
 and reference each other in most queries, so separate applications would only add imports in both
 directions. An application is created when its first model is.
 
-Dependencies point one way: `study` and `assessments` use `learning`, `videos` and `ai`; `learning`
-uses `videos` and `ai`; those two know nothing of the others.
+Dependencies point one way: `study` uses `videos`, `learning` and `ai`; `videos` uses
+`learning` and `ai`; `learning` uses `ai`, which knows nothing of the others.
 
 ## Generating with AI
-
-Built, with learning paths as the first use.
 
 1. The API validates the request, checks limits and creates a `GenerationJob` in one transaction.
    It answers `202` with the job. A second identical request returns the job already running.
@@ -75,32 +70,43 @@ every provider is held to the same rules. Tests run the real SDK against a local
 ### Limits
 
 Jobs per learner per day and a daily spending limit for the installation are checked before a job
-starts. A maximum video length joins them in Phase 4. The estimated cost is
+starts. Videos over 40 minutes are refused, because a longer one could pass the
+free tier's 250,000 input tokens a minute. The highest possible cost is
 reserved while the spending row is locked, then replaced by the actual cost, so parallel jobs cannot
 together exceed the limit.
 
 ## Finding videos
 
-1. Opening a module for the first time starts one search. The AI writes the query when it generates
-   the path.
-2. `search.list` returns up to 50 results; `videos.list` adds duration, language and whether
-   embedding is allowed. Unsuitable results are removed by fixed rules.
-3. The AI assigns results to lessons by ID and gives a reason. Unknown IDs are discarded.
-4. Without AI, results are listed in YouTube's order and the reason is omitted.
+1. Opening a lesson for the first time starts one search. The AI wrote the query with the path.
+2. `search.list` returns results that can be embedded; `videos.list` adds their length and language.
+   Those under 3 minutes or over an hour are left out of suggestions.
+3. The AI returns up to five by ID, best fit first, with a reason. It sees titles, channels and
+   descriptions only, and the page says so. Other IDs are refused.
+4. If the AI fails, results keep YouTube's order and have no reason.
 
 The daily search quota is counted in PostgreSQL and resets at midnight Pacific time, as YouTube's
-does. Identical searches reuse saved results for 14 days. YouTube metadata is refreshed or deleted
-within 30 days, as its policy requires. The Explore page gives each learner 10 searches a day.
+does. It covers the whole installation: about 95 new lessons a day. Identical searches reuse results
+for 24 hours. Details are renewed or deleted within 30 days, as YouTube's policy requires.
+
+## Notes, questions and tests
+
+Gemini watches the chosen video through its public link and writes a summary and notes with times.
+Times are asked for as minutes:seconds, which models get right far more often than seconds, and one
+after the end of the video refuses the reply. Answers and tests then work from the saved notes, not
+from the video, which makes them cheap. An answer may only point to the video if there are notes.
+
+The options of each test question are shuffled by us, because models favour some positions. Marking is
+ordinary code. "What to work on next" is the list of lessons behind the wrong answers.
 
 ## Player
 
 - The official IFrame API, on `youtube-nocookie.com`, at least 480 by 270 pixels where the screen
   allows. Nothing is drawn over it.
-- YouTube refuses to play when the page hides its address. The client must send
-  `Referrer-Policy: strict-origin-when-cross-origin`. The backend's stricter `same-origin` stays, as
-  it does not serve the page.
-- The client reports position every 15 seconds while playing. The server caps what each report can
-  add to the elapsed time. Study time is still the browser's word, so nothing of value depends on it.
+- YouTube refuses to play when the page hides its address. The site's referrer policy stays
+  `same-origin`, and the player's frame alone uses `strict-origin-when-cross-origin`.
+- The place in the video is saved every 10 seconds while playing and when it stops. It is used only to
+  resume. If YouTube's script is blocked, the video still plays and clicking a time loads it again
+  from there.
 
 "Distraction-free" has a limit: the player's own title, links and end-of-video suggestions cannot be
 removed.
@@ -111,10 +117,10 @@ removed.
 | --- | --- | --- |
 | Server sessions in cookies | JWT | Can be revoked, and scripts cannot read them |
 | Rules for schedule, dependencies, progress and next step | Ask the AI | Free, repeatable and testable |
-| One outline per video, shared by all learners | One analysis per learner and tool | Cost. It holds nothing about a learner |
+| One set of notes per video, shared by all learners | One analysis per learner and tool | Cost. It holds nothing about a learner |
 | AI chooses among real search results | AI suggests videos | Models invent links |
 | Polling | WebSockets or server-sent events | No extra infrastructure |
-| JSON columns for note sections, tables for questions | Everything in tables | Notes are read whole; questions are scored and counted |
+| JSON columns for note sections, and for the questions of a test | Everything in tables | Both are read, checked and marked whole |
 
 ## Software and accounts
 
@@ -128,8 +134,8 @@ Node.js or uv was found, and nothing was listening on the ports this project use
 | Node.js 22.22 or newer | Builds the client; not used by the backend | Free |
 | uv | Python packages, and Python 3.13 itself | Free |
 | Google OAuth client | Google sign-in | Free |
-| YouTube Data API key | Finding videos, from Phase 3 | Free, within the quota |
-| Gemini API key | Paths from Phase 3, study tools from Phase 4 | Free tier, or paid by use |
+| YouTube Data API key | Finding videos | Free, within the quota |
+| Gemini API key | Paths and study tools | Free tier, or paid by use |
 
 ## Public site and visual design
 
@@ -156,5 +162,4 @@ What the learner wants decides how much is planned (`SIZES` in `learning/plans.p
 today, a short course, or a full path. A plan of the wrong size is refused like any other bad reply.
 
 The public site uses paths we wrote (`landing/examples.ts`) and says that they are examples. It shows
-no learner numbers, reviews or features as available before they exist. When a feature listed under
-"Studying here comes next" is finished, it moves out of that section.
+no learner numbers, reviews or features as available before they exist.

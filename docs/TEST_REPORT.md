@@ -5,8 +5,8 @@ Mailpit.
 
 | Check | Result |
 | --- | --- |
-| Backend tests (`make test`) | 133 passed |
-| Browser tests (`make e2e`), Chromium | 20 passed |
+| Backend tests (`make test`) | 163 passed |
+| Browser tests (`make e2e`), Chromium | 24 passed |
 | Ruff, mypy strict, tsc, oxlint | No problems |
 | Migrations match models | Yes |
 | `pip-audit`, `npm audit` | No known vulnerabilities |
@@ -55,6 +55,21 @@ model answered.
 | Limits hold under parallel requests | Six learners at once, with money for two: two jobs started |
 | One learner cannot reach another's data | 18 method and address pairs answer 404 |
 | Name and email are not sent to Gemini | Backend test on the request itself |
+
+## Studying a lesson
+
+Gemini and YouTube were replaced by the same local server, and YouTube's player by a small script.
+
+| Requirement | Evidence |
+| --- | --- |
+| Only videos that YouTube returned are shown or can be chosen | Backend tests. A reply with an invented ID is refused |
+| Search limit and YouTube errors are explained | Backend tests. A pasted link still works when the searches are used up |
+| Notes point into the video | Backend tests: a time after the end is refused. Browser test: clicking a time moves the player |
+| An answer cannot claim that an unread video says something | Backend test |
+| Answers of a test stay on the server until it is submitted, and it is marked once | Backend tests |
+| Background is not sent, and paths go from basic to advanced | Backend tests on the request and on refused plans |
+| Videos, summary, note, question, test and result | One browser test through all of it |
+| One learner cannot reach another's lesson, notes or tests | 15 method and address pairs |
 
 ## Not tested
 

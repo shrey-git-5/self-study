@@ -29,25 +29,27 @@ credentials; the AI budget and search quota; and the accuracy of what learners a
 | Session theft | HTTP-only cookie, new identifier at sign-in, learners can end sessions | Built |
 | Password guessing and code abuse | Limits described below | Built |
 | Finding out who has an account | Same replies for known and unknown addresses. Response time is not equalised | Built, timing untested |
-| Requests to internal addresses (SSRF) | The server calls only Google's fixed hosts. It accepts video IDs matching YouTube's format, never a URL to fetch | Phase 3 |
-| Prompt injection | The model has no tools, secrets or access to other learners' data, so a successful injection can only spoil the text of one reply. External text is passed as marked data, and replies must match a schema | Built for paths. Whether real Gemini ignores hostile goals is untested |
-| Invented videos, answers or timestamps | IDs checked against search results, timestamps against duration, exactly one correct option, sources labelled | Phases 3 and 4 |
-| One learner spoiling shared video outlines | Built only from the video and fixed instructions, never from learner text | Phase 4 |
+| Requests to internal addresses (SSRF) | The server calls only Google's fixed hosts. A pasted link gives only a video ID in YouTube's format; the link is never fetched | Built |
+| Prompt injection | The model has no tools, secrets or access to other learners' data, so a successful injection can only spoil the text of one reply. External text is passed as marked data, and replies must match a schema | Built. Whether real Gemini ignores hostile text in goals and videos is untested |
+| Invented videos, answers or timestamps | IDs checked against search results, timestamps against duration, one correct option, and an answer that is not from the video says so | Built |
+| One learner spoiling shared video notes | Built only from the video and fixed instructions, never from learner text | Built |
 | Running up cost | Daily limit per learner, installation spending limit reserved before each call, and a limit set in Google's console | First two built. The last is for the owner to set |
-| Leaked keys | Read from `.env` by the backend only, ignored by Git, sent in headers and not in URLs, removed from logs. YouTube key restricted to that API | Built for Gemini |
+| Leaked keys | Read from `.env` by the backend only, ignored by Git, sent in headers and not in URLs, removed from logs. YouTube key restricted to that API | Built |
 | Vulnerable packages | Exact lock files. `pip-audit` and `npm audit` before each release | Run by hand |
 | Exposure of the Mac's services | Every port bound to 127.0.0.1, with passwords on PostgreSQL and Redis | Built |
 
 No control stops a video from being wrong, or a model from explaining something badly with a
-valid schema. Labels, the report button and the learner's judgement are what remain.
+valid schema. Labels and the learner's judgement are what remain. A faulty test
+question cannot be reported yet.
 
 ### What leaves the Mac
 
-- **Gemini** receives goals and study preferences, and later video links and tutor questions. It does
+- **Gemini** receives goals and study preferences, links of chosen videos, and questions to the helper.
+  What learners say about themselves, and their own notes, are not sent. It does
   not receive the account's name or email address, unless a learner types them into a goal. On the free tier Google may use this content and people may
   review it.
-- **YouTube** will receive search terms from the server. The embedded player gives Google the
-  learner's IP address.
+- **YouTube** receives search terms from the server. Its pictures and player give Google the learner's
+  IP address when a lesson is opened.
 
 ## Authentication
 

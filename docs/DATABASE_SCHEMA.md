@@ -1,7 +1,6 @@
 # Database schema
 
-Status: `accounts`, `security`, `ai`, and `learning` up to `Lesson` are built. The rest is proposed,
-and each table is created by the work that first uses it.
+Everything here is built.
 
 PostgreSQL 18 through the Django ORM. Primary keys are 64-bit integers, except for
 `GenerationJob`, which uses a UUID. Times are stored in UTC.
@@ -10,11 +9,11 @@ PostgreSQL 18 through the Django ORM. Primary keys are 64-bit integers, except f
 
 Every private table that an endpoint can address by ID has its own `user_id`, even where the owner
 could be reached through a parent. Every query filters on it directly, and no endpoint depends on a chain of joins being right. The service
-that creates a child row copies the owner from its parent, and tests check that they match. `Concept`, `Option` and `Answer` are only ever
-read through their parent, so they have none.
+that creates a child row copies the owner from its parent. `LessonVideo` is only ever read through its
+lesson, so it has none.
 
-`Resource`, `VideoSearch` and `VideoOutline` are shared. They hold public YouTube data and analysis
-of it, and nothing about who asked.
+`Video` and `VideoNotes` are shared. They hold public YouTube data and analysis of it, and nothing
+about who asked.
 
 ## Accounts and security (built)
 
@@ -35,10 +34,12 @@ erDiagram
     PATH ||--|{ MODULE : contains
     MODULE ||--|{ LESSON : contains
     MODULE }o--o{ MODULE : requires
-    PATH ||--o{ CONCEPT : covers
     LESSON ||--o| LESSON_PROGRESS : tracks
-    LESSON ||--o{ LESSON_RESOURCE : suggests
-    LESSON_RESOURCE }o--|| RESOURCE : is
+    LESSON ||--o{ LESSON_VIDEO : suggests
+    LESSON_VIDEO }o--|| VIDEO : is
+    VIDEO ||--o{ VIDEO_NOTES : "is explained in"
+    LESSON ||--o{ QUESTION : "is asked about"
+    PATH ||--o{ KNOWLEDGE_TEST : "is tested by"
 ```
 
 | Table | Main columns | Rules |
@@ -47,46 +48,25 @@ erDiagram
 | `LearnerDefaults` | user, daily_minutes, language, style | One per user. Minutes from 10 to 720, or null for flexible. Updated by each new goal |
 | `Goal` | user, statement, area, level, purpose, details, daily_minutes, language, style, target_date | A snapshot, so changing the defaults does not alter old goals. Only `daily_minutes` can change afterwards. Flexible goals have no schedule |
 | `Path` | user, goal, title, overview, prerequisites, objectives, status, job | Status is draft, active or archived. At most one draft and one active path per goal (partial unique indexes) |
-| `Module` | user, path, position, title, summary, objectives, requires | Position unique in the path, checked at commit so that reordering works |
+| `Module` | user, path, position, level, title, summary, objectives, requires | Position unique in the path, checked at commit so that reordering works |
 | `Lesson` | user, module, position, title, kind, description, estimated_minutes, video_query | Kind is lesson, practice, project or assessment. Position unique in the module |
-| `Concept` | path, name | Unique in the path regardless of case. Links questions to topics |
 | `LessonProgress` | user, lesson, position_seconds, opened_at, completed_at | One per lesson |
-| `StudySession` | user, lesson, started_at, last_seen_at, active_seconds | Active time cannot exceed elapsed time. Index on user and start |
 
 Path, module and lesson belong to one learner, so there is no separate enrolment table.
 
-## Videos
+## Videos and studying
 
 | Table | Main columns | Rules |
 | --- | --- | --- |
-| `Resource` | kind, youtube_id, title, channel_id, channel_title, thumbnail_url, duration_seconds, item_count, published_at, language, embeddable, available, fetched_at | Kind and YouTube ID unique together. Metadata refreshed or cleared within 30 days |
-| `VideoSearch` | parameters_hash, parameters, resource_ids, fetched_at | Hash unique. Reused for 14 days |
-| `LessonResource` | user, lesson, resource, rank, reason, estimated_level, selected | Resource unique in the lesson. At most one selected |
-| `SavedResource` | user, resource, created_at | Unique together |
+| `Video` | youtube_id, title, channel, description, published_on, seconds, language, fetched_at | YouTube ID unique. Details are renewed before they are 30 days old, and deleted when the video is gone |
+| `LessonVideo` | lesson, video, position, why, is_chosen | Video unique in the lesson. At most one chosen |
 | `SearchQuota` | day, used | One row per Pacific day. Increased only while below the limit, in one statement |
+| `VideoNotes` | video, language, model, summary, key_points, sections, unclear | One per video and language, shared by all learners. JSON, validated before saving. Times in seconds |
+| `OwnNote` | user, lesson, video, at_seconds, text | The learner's own words |
+| `Question` | user, lesson, video, text, answer, from_video, times | An unanswered question is replaced when the learner asks again |
+| `KnowledgeTest` | user, path, lesson, kind, questions, answers, correct_count, submitted_at | Kind is lesson, start or final; only a lesson test has a lesson (check constraint). Questions are JSON, because a test is always read and marked whole. Cannot change after submission |
 
-View counts are not stored.
-
-## Study tools
-
-| Table | Main columns | Rules |
-| --- | --- | --- |
-| `VideoOutline` | resource, model, prompt_version, language, content | Unique across the first four |
-| `Note` | user, lesson, resource, sections, source, job | Source is video or topic. Sections are JSON, validated before saving, each marked as from the video or supplementary |
-| `Flashcard` | user, lesson, front, back, box, due_at | Box from 1 to 5. Index on user and due time |
-| `FlashcardReview` | user, card, remembered, reviewed_at | Append-only |
-| `Exercise` | user, lesson, kind, prompt, sample_input, expected_output, explanation, response, completed_at | Response is plain text and is never run |
-| `TutorMessage` | user, lesson, role, content, basis, created_at | Basis is video, lesson topic or unsure. Index on user, lesson and time |
-
-## Assessments
-
-| Table | Main columns | Rules |
-| --- | --- | --- |
-| `Quiz` | user, lesson, source, job, created_at | |
-| `Question` | user, quiz, position, text, difficulty, concept, explanation, reported_at | Position unique in the quiz. Reported questions leave the score |
-| `Option` | question, position, text, is_correct | At most one correct per question (partial unique index). The service checks that there is one |
-| `Attempt` | user, quiz, started_at, submitted_at, correct_count, question_count | Index on user and submission time. Cannot change after submission |
-| `Answer` | attempt, question, option | Question unique in the attempt. The service checks that the option belongs to the question |
+View counts are not stored. Search results are reused for 24 hours from the cache.
 
 ## Jobs and usage
 
@@ -108,6 +88,6 @@ be lost.
 
 - Creating a goal also finishes the first-time questions and clears what they said about the topic.
 - Accepting a draft path archives the current one in the same transaction.
-- Submitting an attempt locks it, scores it and saves the result together. A second submission gets
-  the first result.
+- Submitting a test locks it, marks it and saves the result together. A second submission gets the
+  first result.
 - A generated path is saved whole or not at all.

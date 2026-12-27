@@ -71,13 +71,18 @@ The Google button is unavailable until credentials are set.
    `http://localhost:5173/accounts/google/login/callback/`, including the final slash.
 5. Put the client ID and secret in `.env` and restart the backend.
 
-### Learning paths
+### Gemini and YouTube
 
-Paths need a Gemini API key. Without one the application says so, and everything else works.
+Paths, notes, answers and tests need a Gemini API key, and videos need a YouTube one. Without them the
+application says so.
 
 1. Create a key in [Google AI Studio](https://aistudio.google.com/apikey). The free tier is enough
    to start. Google may use and review what is sent on it, so use test data only.
-2. Put it in `.env` as `GEMINI_API_KEY`, then restart the backend and the worker.
+2. Put it in `.env` as `GEMINI_API_KEY`.
+3. In [Google Cloud Console](https://console.cloud.google.com/), enable **YouTube Data API v3** and
+   create an API key restricted to it. Put it in `.env` as `YOUTUBE_API_KEY`. It is free, with 100
+   searches a day.
+4. Restart the backend and the worker.
 
 `.env` also sets the model, its prices, and daily limits for each learner and for the server. If you
 set up `.env` before these existed, copy the AI section from `.env.example`.
@@ -107,7 +112,9 @@ so that the browser sends the session cookie.
 | `backend/security` | Authentication activity log and clean-up jobs |
 | `backend/ai` | Gemini client, background jobs, usage and limits |
 | `backend/learning` | Goals, paths, modules, lessons and schedule |
-| `backend/gemini_stub.py` | Stands in for Gemini in automated tests |
+| `backend/videos` | YouTube search and the videos of a lesson |
+| `backend/study` | Notes, questions and tests |
+| `backend/gemini_stub.py` | Stands in for Gemini and YouTube in automated tests |
 | `frontend/src` | React client |
 | `frontend/e2e` | Playwright tests against the real stack |
 
