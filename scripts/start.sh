@@ -35,7 +35,14 @@ main() {
 
   echo "2 of 4: starting Docker"
   open -a Docker
-  until docker info >/dev/null 2>&1; do sleep 2; done
+  for _ in $(seq 90); do
+    if docker info >/dev/null 2>&1; then break; fi
+    sleep 2
+  done
+  if ! docker info >/dev/null 2>&1; then
+    echo "Docker did not start. Open the Docker app, wait until it says it is running, then try again."
+    exit 1
+  fi
 
   echo "3 of 4: preparing. The first time takes a few minutes."
   pkill -f "manage.py runserver 127.0.0.1:8000" || true
@@ -51,6 +58,7 @@ main() {
   wait_for "$SITE" frontend
   open "$SITE"
   echo "Self Study is running at $SITE. Keep the three new windows open while you use it."
+  echo "Older Terminal windows from last time can be closed."
 }
 
 main
