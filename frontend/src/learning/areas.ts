@@ -83,11 +83,18 @@ export const CATEGORIES = Object.keys(AREAS) as Category[];
 
 export const pictureOf = (area: Area) => (area === "other" ? library : AREAS[area].picture);
 
-export const isSame = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+const words = (text: string) => ` ${text.toLowerCase().split(/[^\p{L}\p{N}\p{M}]+/u).filter(Boolean).join(" ")} `;
 
-/** The category of a listed topic. The learner's own words belong to none. */
-export const areaOf = (topic: string): Area =>
-  CATEGORIES.find((key) => AREAS[key].topics.some((name) => isSame(name, topic))) ?? "other";
+/**
+ * The category of a topic, for its picture. It is known when the topic holds a listed one, such as
+ * "SQL for beginners", or is part of one, such as "trading". Other words belong to none.
+ */
+export function areaOf(topic: string): Area {
+  const typed = words(topic);
+  if (!typed.trim()) return "other";
+  const matches = (name: string) => words(name).includes(typed) || typed.includes(words(name));
+  return CATEGORIES.find((key) => AREAS[key].topics.some(matches)) ?? "other";
+}
 
 /** Listed topics containing the text, those starting with it first. */
 export function search(text: string): string[] {

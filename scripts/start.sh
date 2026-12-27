@@ -45,12 +45,19 @@ main() {
   fi
 
   echo "3 of 4: preparing. The first time takes a few minutes."
-  pkill -f "manage.py runserver 127.0.0.1:8000" || true
-  pkill -f "node_modules/.bin/vite" || true
-  pkill -f "celery -A config worker" || true
   make setup infra migrate
 
   echo "4 of 4: opening three windows"
+  # Asked before anything is stopped, so that a refusal leaves a running site alone.
+  if ! osascript -e 'tell application "Terminal" to count windows' >/dev/null 2>&1; then
+    echo "macOS did not let this command open Terminal windows. Run it in the Terminal app itself."
+    echo "If macOS asks whether it may control Terminal, choose Allow, then run it again."
+    exit 1
+  fi
+  pkill -f "manage.py runserver 127.0.0.1:8000" || true
+  pkill -f "node_modules/.bin/vite" || true
+  pkill -f "celery -A config worker" || true
+  sleep 2
   in_new_window backend
   in_new_window worker
   in_new_window frontend

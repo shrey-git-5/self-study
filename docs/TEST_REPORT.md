@@ -6,7 +6,7 @@ Mailpit.
 | Check | Result |
 | --- | --- |
 | Backend tests (`make test`) | 163 passed |
-| Browser tests (`make e2e`), Chromium | 24 passed |
+| Browser tests (`make e2e`), Chromium | 25 passed |
 | Ruff, mypy strict, tsc, oxlint | No problems |
 | Migrations match models | Yes |
 | `pip-audit`, `npm audit` | No known vulnerabilities |
@@ -71,13 +71,27 @@ Gemini and YouTube were replaced by the same local server, and YouTube's player 
 | Videos, summary, note, question, test and result | One browser test through all of it |
 | One learner cannot reach another's lesson, notes or tests | 15 method and address pairs |
 
+## With the real services
+
+On macOS, in Chrome, with real Gemini and YouTube keys, 27 December 2026. One learner went from a new
+account to a marked test, and another only as far as a path. "Trading" gave a path called "Trading"
+for both, with Basic, Medium and Advanced and 9 lessons.
+
+| Step | Time | Cost at paid prices |
+| --- | --- | --- |
+| Learning path | 4 to 7 s | ₹0.26 |
+| Videos for a lesson | 8 s | ₹0.14 |
+| Summary and notes of a 17-minute video | 26 s | ₹3.40 |
+| One answer | 17 s | ₹0.08 |
+| Test of 5 questions | 6 s | ₹0.24 |
+
+A suggested video was also played inside a lesson page, in the Claude desktop app's browser. It
+started at the first press of play.
+
 ## Not tested
 
-- **The whole application with real Gemini.** The plans were tried with a real key through the same
-  code, outside the browser: five paths, all accepted. The instructions have been improved since, and
-  those changes have not been tried with the real service.
+- Safari and Firefox.
 - Google sign-in with a real account. There are no credentials yet.
-- Anything on macOS, or in Safari or Firefox.
 - Response times. Registration sends its two kinds of email in the request, so timing could differ
   between new and existing addresses.
 - Sending through a real SMTP provider.

@@ -125,3 +125,9 @@ test("a topic from Explore goes straight to the questions about it", async ({ pa
   await page.getByRole("button", { name: "Create my path" }).click();
   await expect(page.getByText("Not investment advice.")).toBeVisible();
 });
+
+test("a typed topic gets the category it belongs to", async ({ page, request }) => {
+  await register(page, request);
+  await createPath(page, "Trading");
+  await expect(page.getByText("Not investment advice.")).toBeVisible();
+});

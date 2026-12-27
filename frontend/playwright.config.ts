@@ -8,6 +8,8 @@ const env = {
   CELERY_QUEUE: "e2e",
   GEMINI_API_KEY: "not-a-real-key",
   GOOGLE_GEMINI_BASE_URL: "http://127.0.0.1:8101",
+  // Repeated runs share a day's limit, though no money is spent.
+  AI_DAILY_SPEND_LIMIT_INR: "100000",
   YOUTUBE_API_KEY: "not-a-real-key",
   YOUTUBE_API_URL: "http://127.0.0.1:8101/youtube/v3",
 };
