@@ -30,7 +30,14 @@ make infra     # PostgreSQL, Redis and Mailpit, on loopback ports
 make migrate
 ```
 
-Then keep these running, each in its own terminal in this folder:
+On a Mac, one command does all of this from then on. It gets the newest version, prepares it, and opens
+the three servers in Terminal windows of their own:
+
+```sh
+bash scripts/start.sh
+```
+
+Otherwise keep these running, each in its own terminal in this folder:
 
 ```sh
 make backend
@@ -38,7 +45,7 @@ make frontend
 make worker    # generates learning paths
 ```
 
-Open <http://localhost:5173>. Next time, open Docker, then run `make infra` and these three again.
+Open <http://localhost:5173>. Next time without the script, open Docker, then run `make infra` and these three again.
 After pulling changes, run `make setup` and `make migrate` first.
 
 The daily clean-up of old sessions and log entries also needs `make beat`.
