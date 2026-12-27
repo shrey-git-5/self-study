@@ -112,6 +112,13 @@ class GoalListView(_GoalMixin, ListCreateAPIView[Goal]):
 class GoalView(_GoalMixin, RetrieveDestroyAPIView[Goal]):
     """Deleting a goal also deletes its paths."""
 
+    def retrieve(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        # The job is read before the paths. In the other order, one that finishes in between
+        # would be reported as done, without the path it made.
+        jobs = paths.latest_jobs([Goal(pk=kwargs["pk"], user_id=request.user.pk)])
+        context = {**self.get_serializer_context(), "jobs": jobs}
+        return Response(GoalSerializer(self.get_object(), context=context).data)
+
     @extend_schema(request=GoalPaceSerializer, responses=GoalPaceSerializer)
     def patch(self, request: Request, pk: int) -> Response:
         body = GoalPaceSerializer(self.get_object(), data=request.data)

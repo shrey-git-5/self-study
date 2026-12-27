@@ -5,6 +5,7 @@ from datetime import date, timedelta
 from typing import Any
 
 import pytest
+from django.db import connection
 from django.test import Client
 from django.utils import timezone
 
@@ -13,6 +14,7 @@ from ai.models import AIUsage, GenerationJob
 from gemini_stub import PATH, GeminiStub, answer
 from learning.models import Goal, LearnerDefaults, Lesson, Module, Path
 from learning.schedule import build_schedule
+from learning.tasks import generate_path
 
 pytestmark = pytest.mark.django_db
 GOAL = {
@@ -104,6 +106,33 @@ class TestGeneration:
         first, second = path["modules"]
         assert second["requires"] == [first["id"]]
         assert path["broken_dependencies"] == []
+
+    def test_a_path_that_finishes_while_the_goal_is_read_is_not_missed(
+        self, client: Client, gemini: GeminiStub, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        goal = create_goal(client)
+        with monkeypatch.context() as patch:
+            patch.setattr("learning.tasks.generate_path.delay", lambda job_id: None)
+            send(client, "post", f"goals/{goal}/paths/")
+        job = str(GenerationJob.objects.get().pk)
+
+        reads: list[str] = []
+
+        def finish_between_reads(execute: Any, sql: str, *args: Any) -> Any:
+            table = next(
+                (t for t in ("ai_generationjob", "learning_path") if f'FROM "{t}"' in sql), None
+            )
+            if table and table not in reads:
+                reads.append(table)
+                if len(reads) == 2:
+                    generate_path(job)
+            return execute(sql, *args)
+
+        with connection.execute_wrapper(finish_between_reads):
+            body = client.get(f"/api/v1/goals/{goal}/").json()
+        assert len(reads) == 2
+        assert Path.objects.filter(goal=goal).exists()
+        assert body["paths"] or body["latest_job"]["status"] == "queued"
 
     def test_only_study_details_are_sent(
         self, client: Client, user: User, gemini: GeminiStub
