@@ -29,6 +29,13 @@ wait_for() {
 
 # In a function, so that an update to this file cannot change the part still to run.
 main() {
+  # Asked before anything is stopped, so that a refusal leaves a running site alone.
+  if ! osascript -e 'tell application "Terminal" to count windows' >/dev/null 2>&1; then
+    echo "macOS did not let this command open Terminal windows. Run it in the Terminal app itself."
+    echo "If macOS asks whether it may control Terminal, choose Allow, then run it again."
+    exit 1
+  fi
+
   echo "1 of 4: getting the newest version"
   git pull --ff-only origin "$(git branch --show-current)" ||
     echo "Could not update. Starting the version already on this computer."
@@ -48,12 +55,6 @@ main() {
   make setup infra migrate
 
   echo "4 of 4: opening three windows"
-  # Asked before anything is stopped, so that a refusal leaves a running site alone.
-  if ! osascript -e 'tell application "Terminal" to count windows' >/dev/null 2>&1; then
-    echo "macOS did not let this command open Terminal windows. Run it in the Terminal app itself."
-    echo "If macOS asks whether it may control Terminal, choose Allow, then run it again."
-    exit 1
-  fi
   pkill -f "manage.py runserver 127.0.0.1:8000" || true
   pkill -f "node_modules/.bin/vite" || true
   pkill -f "celery -A config worker" || true
