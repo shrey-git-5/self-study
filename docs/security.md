@@ -7,10 +7,14 @@ custom.
 
 | Flow | Behaviour |
 | --- | --- |
-| Registration | Password, then a six-digit code sent to the address (15 minutes, 3 attempts) |
-| Password sign-in | Password, then a six-digit code (10 minutes, 3 attempts) |
+| Registration | Name and password, then a six-digit code sent to the address |
+| Password sign-in | Password, then a new six-digit code |
 | Google | OAuth with PKCE and state. No emailed code, because Google is its own sign-in method |
 | Recovery | Single-use signed link, valid for one hour. Ends all sessions and does not sign in |
+
+Codes last five minutes and work once. Each sign-in or registration allows five attempts, which
+includes attempts at a resent code. A new code can be requested after 60 seconds; it replaces
+the old one and gets its own five minutes. A sign-in left unfinished for 15 minutes ends.
 
 A request is authenticated only once every step is complete. Until then Django treats it as
 anonymous, so the rule does not depend on the client.
@@ -23,9 +27,12 @@ anonymous, so the rule does not depend on the client.
   login-code stage runs first and the email verification stage is never used.
 - `ACCOUNT_LOGIN_BY_CODE_ENABLED` is off, because it adds sign-in without a password. That
   setting also controls the resend route, so `accounts/auth_urls.py` mounts it separately.
+- `accounts/auth_urls.py` lists the endpoints in use. The library would also mount phone numbers,
+  token exchange, extra addresses and an API for mobile apps.
+- The library keeps the first code's start time when it resends. `accounts/views.py` resets it.
 - Recovery uses a link. Recovery by six-digit code would let someone guess codes without knowing
   the password.
-- The library's API skips the "password too similar to email" check at registration.
+- The library's API skips the "password too similar to your details" check at registration.
   `accounts/forms.py` restores it.
 - Google sign-in does not attach itself to an existing password account with the same address.
   The person signs in first and connects Google from the account page.
@@ -41,15 +48,18 @@ listed.
 | Action | Limit |
 | --- | --- |
 | Wrong passwords | 5 per address in 5 minutes, 10 per IP address in a minute |
-| Sign-in codes issued | 10 per account in an hour |
-| Code submissions | 10 per browser session in 15 minutes |
+| Sign-in codes issued | 1 per account in 60 seconds, 10 in an hour |
+| Verification codes issued | 1 per address in 60 seconds |
+| Code attempts | 5 per sign-in or registration |
 | Reset emails | 5 per address in an hour |
 | Application API | 120 requests per user in a minute |
 
-With a stolen password, the first two code limits together cap an attacker at 100 guesses an hour
-against a million possible codes. In normal use the 3 attempts per code apply first, but allauth
-counts them in the session, and parallel requests can get past that count: 40 simultaneous wrong
-guesses in one session had 10 evaluated, the limit set here, rather than 3.
+The 60 seconds also apply to signing in again from another browser, and end early once a code has
+been used. With a stolen password, the limits on sign-in codes cap an attacker at 50 guesses an
+hour against a million possible codes.
+
+The library counts attempts in the session, and parallel requests can get past that count. The
+limit is therefore also kept in Redis: of 40 simultaneous wrong guesses, 5 were evaluated.
 
 ## Sessions and requests
 

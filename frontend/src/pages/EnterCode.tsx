@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import {
   confirmSignInCode,
@@ -16,26 +16,49 @@ import { Button } from "../components/Button";
 import { Field } from "../components/Field";
 import { Notice } from "../components/Notice";
 
+/** Matches the server, which enforces it. */
+const RESEND_COOLDOWN_SECONDS = 60;
+
 const STEPS = {
   login_by_code: {
     title: "Enter your sign-in code",
-    intro: "We sent a six-digit code to your email address. It expires in 10 minutes.",
+    intro: "We sent a six-digit code to your email address. It expires in 5 minutes.",
     confirm: confirmSignInCode,
     resend: resendSignInCode,
   },
   verify_email: {
     title: "Confirm your email address",
-    intro: "We sent a six-digit code to the address you entered. It expires in 15 minutes.",
+    intro: "We sent a six-digit code to the address you entered. It expires in 5 minutes.",
     confirm: verifyEmail,
     resend: resendVerification,
   },
 };
+
+function useCountdown(seconds: number) {
+  const [endsAt, setEndsAt] = useState(() => Date.now() + seconds * 1000);
+  const [now, setNow] = useState(() => Date.now());
+  const remaining = Math.max(0, Math.ceil((endsAt - now) / 1000));
+  const running = remaining > 0;
+
+  useEffect(() => {
+    if (!running) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [running]);
+
+  function restart() {
+    setNow(Date.now());
+    setEndsAt(Date.now() + seconds * 1000);
+  }
+  return { remaining, restart };
+}
 
 export function EnterCode({ step }: { step: keyof typeof STEPS }) {
   const { title, intro, confirm, resend } = STEPS[step];
   const { update } = useSession();
   const [code, setCode] = useState("");
   const [resent, setResent] = useState(false);
+  const cooldown = useCountdown(RESEND_COOLDOWN_SECONDS);
 
   /** 409 means the code expired or its attempts are used up; the server has dropped it. */
   async function restartIfEnded(error: unknown): Promise<void> {
@@ -59,9 +82,10 @@ export function EnterCode({ step }: { step: keyof typeof STEPS }) {
       await resend();
       setCode("");
       setResent(true);
+      cooldown.restart();
     } catch (error) {
       if (error instanceof ApiError && error.status === 429) {
-        throw new ApiError(429, [{ message: "Wait a few seconds before asking for another code." }]);
+        throw new ApiError(429, [{ message: "Too many codes requested. Wait before asking for another." }]);
       }
       await restartIfEnded(error);
     }
@@ -97,8 +121,13 @@ export function EnterCode({ step }: { step: keyof typeof STEPS }) {
         </Button>
       </form>
       <div className="flex justify-between text-sm">
-        <Button variant="text" busy={resending.busy} onClick={() => void resending.run()}>
-          Send a new code
+        <Button
+          variant="text"
+          busy={resending.busy}
+          disabled={cooldown.remaining > 0}
+          onClick={() => void resending.run()}
+        >
+          {cooldown.remaining > 0 ? `Send a new code in ${cooldown.remaining}s` : "Send a new code"}
         </Button>
         <Button variant="text" busy={cancelling.busy} onClick={() => void cancelling.run()}>
           Start over

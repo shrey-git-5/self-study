@@ -7,26 +7,27 @@ import {
   readEmail,
   register,
   submitCredentials,
+  submitRegistration,
   uniqueEmail,
 } from "./helpers";
 
 test("registering requires the emailed code", async ({ page, request }) => {
   const email = uniqueEmail();
   await page.goto("/sign-up");
-  await submitCredentials(page, email);
+  await submitRegistration(page, email);
   await expect(page.getByRole("heading", { name: "Confirm your email address" })).toBeVisible();
 
   await page.goto("/account");
   await expect(page).toHaveURL(/\/verify-email$/);
 
   await enterCode(page, await readCode(request, email));
-  await expect(page.getByText(email)).toBeVisible();
+  await expect(page.getByText(`Asha Verma, ${email}`)).toBeVisible();
   await expect(page.getByText("Account created")).toBeVisible();
 });
 
 test("a weak password is explained next to the field", async ({ page }) => {
   await page.goto("/sign-up");
-  await submitCredentials(page, uniqueEmail(), "123456789012");
+  await submitRegistration(page, uniqueEmail(), "123456789012");
   await expect(page.getByLabel("Password", { exact: true })).toHaveAttribute("aria-invalid", "true");
   await expect(page.getByText(/too common|entirely numeric/)).toBeVisible();
 });
@@ -58,7 +59,7 @@ test("using up the attempts returns to sign-in with an explanation", async ({ pa
   await submitCredentials(page, email);
   const code = await readCode(request, email, 2);
   const wrong = code === "000000" ? "111111" : "000000";
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 5; attempt++) {
     const answered = page.waitForResponse(/code\/confirm/);
     await enterCode(page, wrong);
     await answered;
@@ -69,10 +70,13 @@ test("using up the attempts returns to sign-in with an explanation", async ({ pa
 });
 
 test("a new code can be requested and the attempt can be abandoned", async ({ page, request }) => {
+  test.setTimeout(90_000);
   const email = await register(page, request);
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await submitCredentials(page, email);
-  await page.getByRole("button", { name: "Send a new code" }).click();
+  await expect(page.getByRole("button", { name: /^Send a new code in \d+s$/ })).toBeDisabled();
+  // Waits out the real cooldown, which the server enforces too.
+  await page.getByRole("button", { name: "Send a new code", exact: true }).click({ timeout: 65_000 });
   await expect(page.getByRole("status")).toContainText("A new code is on its way");
   await readCode(request, email, 3);
   await page.getByRole("button", { name: "Start over" }).click();

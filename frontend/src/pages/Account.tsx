@@ -240,7 +240,9 @@ export function Account({ user }: { user: User }) {
       <main className="mx-auto max-w-4xl px-6 py-10">
         {signingOut.error && <Notice tone="error">{signingOut.error.message}</Notice>}
         <h1 className="text-2xl font-semibold tracking-tight">Account</h1>
-        <p className="mt-1 mb-8 text-muted">{user.email}</p>
+        <p className="mt-1 mb-8 text-muted">
+          {user.display === user.email ? user.email : `${user.display}, ${user.email}`}
+        </p>
         <SignInMethods user={user} />
         <ActiveSessions />
         <RecentActivity />

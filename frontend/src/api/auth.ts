@@ -5,6 +5,8 @@ const BASE = "/_allauth/browser/v1";
 export interface User {
   id: number;
   email: string;
+  /** The name, or the email address when no name is known. */
+  display: string;
   has_usable_password: boolean;
 }
 
@@ -41,8 +43,8 @@ export const getSession = () => authRequest("/auth/session", "GET");
 export const signOut = () => authRequest("/auth/session", "DELETE");
 export const signIn = (email: string, password: string) =>
   authRequest("/auth/login", "POST", { email, password });
-export const signUp = (email: string, password: string) =>
-  authRequest("/auth/signup", "POST", { email, password });
+export const signUp = (name: string, email: string, password: string) =>
+  authRequest("/auth/signup", "POST", { name, email, password });
 export const confirmSignInCode = (code: string) =>
   authRequest("/auth/code/confirm", "POST", { code });
 export const verifyEmail = (code: string) =>

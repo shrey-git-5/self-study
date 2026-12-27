@@ -12,16 +12,30 @@ import { Notice } from "../components/Notice";
 
 export function SignUp() {
   const { update } = useSession();
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const { busy, error, onSubmit } = useSubmit(async () => update(await signUp(email, password)));
+  const { busy, error, onSubmit } = useSubmit(async () =>
+    update(await signUp(name, email, password)),
+  );
+  const nameError = error?.forField("name");
   const emailError = error?.forField("email");
   const passwordError = error?.forField("password");
 
   return (
     <AuthLayout title="Create an account">
-      {error && !emailError && !passwordError && <Notice tone="error">{error.message}</Notice>}
+      {error && !nameError && !emailError && !passwordError && <Notice tone="error">{error.message}</Notice>}
       <form onSubmit={onSubmit} className="grid gap-5">
+        <Field
+          label="Name"
+          type="text"
+          autoComplete="name"
+          required
+          maxLength={150}
+          value={name}
+          error={nameError}
+          onChange={(event) => setName(event.target.value)}
+        />
         <Field
           label="Email address"
           type="email"

@@ -9,8 +9,7 @@ from config.views import HealthView
 urlpatterns: list[URLPattern | URLResolver] = [
     # OAuth callback endpoints only: HEADLESS_ONLY removes allauth's HTML pages.
     path("accounts/", include("allauth.urls")),
-    path("_allauth/", include("accounts.auth_urls")),
-    path("_allauth/", include("allauth.headless.urls")),
+    path("_allauth/browser/v1/", include("accounts.auth_urls")),
     path("api/v1/health/", HealthView.as_view(), name="health"),
     path("api/v1/account/", include("security.urls")),
 ]

@@ -50,6 +50,7 @@ def finish(
             "sub": f"google-{email}",
             "email": email,
             "email_verified": verified,
+            "name": "Asha Verma",
         },
     )
     query = parse_qs(urlsplit(start(client, process)["Location"]).query)
@@ -84,7 +85,9 @@ class TestGoogle:
         finish(client, monkeypatch, "new@example.com")
         assert is_signed_in(client)
         assert mail.outbox == []
-        assert not User.objects.get().has_usable_password()
+        user = User.objects.get()
+        assert not user.has_usable_password()
+        assert user.name == "Asha Verma"
 
     def test_forged_state_is_refused(self, client: Client) -> None:
         client.get(CALLBACK, {"code": "code", "state": "forged"})

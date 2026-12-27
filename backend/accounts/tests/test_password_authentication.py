@@ -1,3 +1,4 @@
+import time
 from collections.abc import Callable
 from datetime import timedelta
 from urllib.parse import urlsplit
@@ -22,11 +23,12 @@ from conftest import (
 
 pytestmark = pytest.mark.django_db
 CREDENTIALS = {"email": "learner@example.com", "password": PASSWORD}
+REGISTRATION = {**CREDENTIALS, "name": "Asha Verma"}
 
 
 class TestRegistration:
     def test_verification_code_is_required_and_is_the_only_code_sent(self, client: Client) -> None:
-        response = post(client, "signup", CREDENTIALS)
+        response = post(client, "signup", REGISTRATION)
 
         assert response.status_code == 401
         assert pending_flow(response) == "verify_email"
@@ -36,17 +38,23 @@ class TestRegistration:
         assert post(client, "email/verify", {"key": latest_code()}).status_code == 200
         assert is_signed_in(client)
         assert len(mail.outbox) == 1
+        assert User.objects.get().name == "Asha Verma"
 
-    def test_third_wrong_code_ends_the_attempt(self, client: Client) -> None:
-        post(client, "signup", CREDENTIALS)
+    def test_name_is_required(self, client: Client) -> None:
+        response = post(client, "signup", CREDENTIALS)
+        assert response.json()["errors"][0]["param"] == "name"
+        assert not User.objects.exists()
+
+    def test_fifth_wrong_code_ends_the_attempt(self, client: Client) -> None:
+        post(client, "signup", REGISTRATION)
         code = latest_code()
-        for _ in range(3):
+        for _ in range(5):
             assert post(client, "email/verify", {"key": wrong_code()}).status_code == 400
         assert post(client, "email/verify", {"key": code}).status_code == 409
         assert not is_signed_in(client)
 
-    def test_resend_waits_ten_seconds_and_replaces_the_code(self, client: Client) -> None:
-        post(client, "signup", CREDENTIALS)
+    def test_resend_waits_a_minute_and_replaces_the_code(self, client: Client) -> None:
+        post(client, "signup", REGISTRATION)
         assert post(client, "email/verify/resend").status_code == 429
         assert len(mail.outbox) == 1
         cache.clear()
@@ -55,27 +63,54 @@ class TestRegistration:
         assert len(mail.outbox) == 2
         assert post(client, "email/verify", {"key": latest_code()}).status_code == 200
 
-    @pytest.mark.parametrize("password", ["short", "123456789012345", "learner@example.com"])
+    @pytest.mark.parametrize(
+        "password", ["short", "123456789012345", "learner@example.com", "asha verma 1"]
+    )
     def test_weak_password_is_rejected(self, client: Client, password: str) -> None:
-        response = post(client, "signup", {**CREDENTIALS, "password": password})
+        response = post(client, "signup", {**REGISTRATION, "password": password})
         assert response.status_code == 400
         assert not User.objects.exists()
 
     def test_existing_address_is_not_revealed(
         self, client: Client, make_user: Callable[..., User]
     ) -> None:
-        fresh = post(Client(), "signup", {**CREDENTIALS, "email": "new@example.com"})
+        fresh = post(Client(), "signup", {**REGISTRATION, "email": "new@example.com"})
         make_user()
-        existing = post(client, "signup", {**CREDENTIALS, "email": "LEARNER@example.com"})
+        existing = post(client, "signup", {**REGISTRATION, "email": "LEARNER@example.com"})
 
         assert existing.status_code == fresh.status_code
         assert existing.json() == fresh.json()
         assert "already exists" in str(mail.outbox[-1].body)
         assert get_user_model().objects.count() == 2
 
+    def test_resending_does_not_reveal_an_existing_address(
+        self, make_user: Callable[..., User]
+    ) -> None:
+        make_user()
+        statuses = []
+        for email in ("learner@example.com", "new@example.com"):
+            browser = Client()
+            responses = [post(browser, "signup", {**REGISTRATION, "email": email})]
+            responses.append(post(browser, "email/verify/resend"))
+            cache.clear()
+            responses.append(post(browser, "email/verify/resend"))
+            responses.append(post(browser, "email/verify", {"key": "wrong"}))
+            statuses.append([response.status_code for response in responses])
+        assert statuses[0] == statuses[1] == [401, 429, 200, 400]
+
+    def test_resent_code_gets_a_full_lifetime(
+        self, client: Client, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        post(client, "signup", REGISTRATION)
+        now = time.time()
+        monkeypatch.setattr(time, "time", lambda: now + 200)
+        assert post(client, "email/verify/resend").status_code == 200
+        monkeypatch.setattr(time, "time", lambda: now + 200 + 299)
+        assert post(client, "email/verify", {"key": latest_code()}).status_code == 200
+
     def test_unverified_account_still_needs_a_code_to_sign_in(self, client: Client) -> None:
-        post(Client(), "signup", CREDENTIALS)
-        # Verification emails to one address must be at least 10 seconds apart.
+        post(Client(), "signup", REGISTRATION)
+        # Verification emails to one address must be at least a minute apart.
         assert post(client, "login", CREDENTIALS).status_code == 400
         cache.clear()
 
@@ -121,10 +156,10 @@ class TestSignIn:
         client.delete("/_allauth/browser/v1/auth/session")
         assert post(client, "code/confirm", {"code": code}).status_code == 409
 
-    def test_third_wrong_code_ends_the_attempt(self, client: Client) -> None:
+    def test_fifth_wrong_code_ends_the_attempt(self, client: Client) -> None:
         post(client, "login", CREDENTIALS)
         code = latest_code()
-        for _ in range(3):
+        for _ in range(5):
             assert post(client, "code/confirm", {"code": wrong_code()}).status_code == 400
         assert post(client, "code/confirm", {"code": code}).status_code == 409
 
@@ -132,39 +167,65 @@ class TestSignIn:
         self, client: Client, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         post(client, "login", CREDENTIALS)
-        later = (timezone.now() + timedelta(minutes=11)).timestamp()
+        later = (timezone.now() + timedelta(minutes=5, seconds=1)).timestamp()
         monkeypatch.setattr(
             "allauth.account.internal.flows.code_verification.time.time", lambda: later
         )
         assert post(client, "code/confirm", {"code": latest_code()}).status_code == 409
 
-    def test_resend_is_limited_and_replaces_the_code(self, client: Client) -> None:
+    def test_resend_waits_a_minute_and_replaces_the_code(
+        self, client: Client, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
         post(client, "login", CREDENTIALS)
+        first = latest_code()
+        assert post(client, "code/resend").status_code == 429
+
+        now = time.time()
+        monkeypatch.setattr(time, "time", lambda: now + 61)
         assert post(client, "code/resend").status_code == 200
-        assert post(client, "code/resend").status_code == 200
-        assert post(client, "code/resend").status_code == 409
-        assert len(mail.outbox) == 3
+        assert len(mail.outbox) == 2
+        # Past the first code's lifetime, but within the second's.
+        monkeypatch.setattr(time, "time", lambda: now + 61 + 299)
+        if first != latest_code():
+            assert post(client, "code/confirm", {"code": first}).status_code == 400
         assert post(client, "code/confirm", {"code": latest_code()}).status_code == 200
 
-    def test_codes_per_account_are_capped(self) -> None:
-        # Different browsers and IP addresses, one stolen password.
-        for index in range(10):
-            attacker = Client(REMOTE_ADDR=f"203.0.113.{index}")
-            assert post(attacker, "login", CREDENTIALS).status_code == 401
-        response = post(Client(REMOTE_ADDR="203.0.113.99"), "login", CREDENTIALS)
+    def test_cooldown_ends_once_the_code_is_used(self, client: Client) -> None:
+        post(client, "login", CREDENTIALS)
+        post(client, "code/confirm", {"code": latest_code()})
+        assert pending_flow(post(Client(), "login", CREDENTIALS)) == "login_by_code"
+
+    def test_signing_in_again_does_not_avoid_the_cooldown(self, client: Client) -> None:
+        post(client, "login", CREDENTIALS)
+        response = post(Client(), "login", CREDENTIALS)
         assert response.status_code == 400
-        assert response.json()["errors"][0]["code"] == "too_many_login_attempts"
+        assert response.json()["errors"][0]["code"] == "code_recently_sent"
+        assert len(mail.outbox) == 1
+
+    def test_codes_per_account_are_capped(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        # Different browsers and IP addresses, one stolen password.
+        now = time.time()
+        for index in range(11):
+            monkeypatch.setattr(time, "time", lambda index=index: now + index * 61)
+            attacker = Client(REMOTE_ADDR=f"203.0.113.{index}")
+            response = post(attacker, "login", CREDENTIALS)
+            assert response.status_code == (401 if index < 10 else 400)
         assert len(mail.outbox) == 10
 
-    def test_code_submissions_per_session_are_capped(self, client: Client) -> None:
-        statuses = []
-        for _ in range(4):
-            post(client, "login", CREDENTIALS)
-            statuses += [
-                post(client, "code/confirm", {"code": wrong_code()}).status_code for _ in range(3)
-            ]
-        assert statuses[:10] == [400] * 10
-        assert statuses[10:] == [429] * 2
+    def test_attempt_limit_does_not_depend_on_the_session_count(
+        self, client: Client, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # What parallel requests achieve: each one sees no failed attempts so far.
+        monkeypatch.setattr(
+            "allauth.account.internal.flows.code_verification"
+            ".AbstractCodeVerificationProcess.record_invalid_attempt",
+            lambda self: True,
+        )
+        post(client, "login", CREDENTIALS)
+        statuses = [
+            post(client, "code/confirm", {"code": wrong_code()}).status_code for _ in range(7)
+        ]
+        assert statuses == [400] * 5 + [429] * 2
 
     def test_repeated_wrong_passwords_lock_the_address(self, client: Client) -> None:
         for _ in range(5):
@@ -177,6 +238,21 @@ class TestSignIn:
         user.save()
         post(client, "login", CREDENTIALS)
         assert not is_signed_in(client)
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "browser/v1/auth/code/request",
+        "browser/v1/auth/provider/token",
+        "browser/v1/auth/phone/verify",
+        "browser/v1/account/phone",
+        "browser/v1/account/email",
+        "app/v1/auth/login",
+    ],
+)
+def test_unused_authentication_endpoints_do_not_exist(client: Client, path: str) -> None:
+    assert client.post(f"/_allauth/{path}", {}, "application/json").status_code == 404
 
 
 class TestSessions:

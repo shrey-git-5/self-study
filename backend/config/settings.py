@@ -142,7 +142,10 @@ PASSWORD_HASHERS = [
     "django.contrib.auth.hashers.PBKDF2PasswordHasher",
 ]
 AUTH_PASSWORD_VALIDATORS = [
-    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {
+        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
+        "OPTIONS": {"user_attributes": ("email", "name")},
+    },
     {
         "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
         "OPTIONS": {"min_length": 12},
@@ -161,11 +164,15 @@ SILENCED_SYSTEM_CHECKS = ["auth.W004"]
 AUTHENTICATION_BACKENDS = ["allauth.account.auth_backends.AuthenticationBackend"]
 LOGIN_URL = f"{FRONTEND_ORIGIN}/sign-in"
 
+OTP_LIFETIME_SECONDS = 5 * 60
+OTP_MAX_ATTEMPTS = 5
 ALLAUTH_USER_CODE_FORMAT = {"numeric": True, "dashed": False, "length": 6}
 ALLAUTH_TRUSTED_PROXY_COUNT = TRUSTED_PROXY_COUNT
 
 ACCOUNT_ADAPTER = "accounts.adapter.AccountAdapter"
 ACCOUNT_USER_MODEL_USERNAME_FIELD = None
+ACCOUNT_USER_DISPLAY = "accounts.models.display_name"
+SOCIALACCOUNT_ADAPTER = "accounts.adapter.SocialAccountAdapter"
 ACCOUNT_LOGIN_METHODS = {"email"}
 ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*"]
 ACCOUNT_SIGNUP_FORM_CLASS = "accounts.forms.SignupForm"
@@ -175,22 +182,27 @@ ACCOUNT_EMAIL_NOTIFICATIONS = True
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
 ACCOUNT_EMAIL_VERIFICATION_BY_CODE_ENABLED = True
 ACCOUNT_EMAIL_VERIFICATION_SUPPORTS_RESEND = True
+ACCOUNT_EMAIL_VERIFICATION_BY_CODE_TIMEOUT = OTP_LIFETIME_SECONDS
+ACCOUNT_EMAIL_VERIFICATION_BY_CODE_MAX_ATTEMPTS = OTP_MAX_ATTEMPTS
 
 # A set rather than True: True would also ask for a code after Google sign-in.
 # ACCOUNT_LOGIN_BY_CODE_ENABLED stays off because it adds sign-in without a password.
 ACCOUNT_LOGIN_BY_CODE_REQUIRED = {"password"}
 ACCOUNT_LOGIN_BY_CODE_SUPPORTS_RESEND = True
-ACCOUNT_LOGIN_BY_CODE_TIMEOUT = int(timedelta(minutes=10).total_seconds())
+ACCOUNT_LOGIN_BY_CODE_TIMEOUT = OTP_LIFETIME_SECONDS
+ACCOUNT_LOGIN_BY_CODE_MAX_ATTEMPTS = OTP_MAX_ATTEMPTS
 
-# Merged over allauth's defaults. "login_code_issue" and "code_attempt" are ours; see
-# accounts/adapter.py and accounts/views.py.
+# Merged over allauth's defaults. "login_code_*" and "code_attempt" are ours; see
+# accounts/adapter.py and accounts/views.py. "confirm_email" is the cooldown between
+# verification codes sent to one address.
 ACCOUNT_RATE_LIMITS = {
+    "confirm_email": "1/60s/key",
+    "login_code_cooldown": "1/60s/key",
     "login_code_issue": "10/h/key",
-    "code_attempt": "10/15m/key",
+    "code_attempt": f"{OTP_MAX_ATTEMPTS}/15m/key",
     "reset_password": "20/m/ip,5/h/key",
 }
 
-SOCIALACCOUNT_ONLY = False
 GOOGLE_OAUTH_CLIENT_ID = env.str("GOOGLE_OAUTH_CLIENT_ID", default="")
 GOOGLE_OAUTH_CLIENT_SECRET = env.str("GOOGLE_OAUTH_CLIENT_SECRET", default="")
 SOCIALACCOUNT_PROVIDERS = {

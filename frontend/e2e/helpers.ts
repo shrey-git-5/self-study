@@ -37,10 +37,15 @@ export async function submitCredentials(page: Page, email: string, password = PA
   await page.getByRole("button", { name: /^(Sign in|Create account)$/ }).click();
 }
 
+export async function submitRegistration(page: Page, email: string, password = PASSWORD) {
+  await page.getByLabel("Name").fill("Asha Verma");
+  await submitCredentials(page, email, password);
+}
+
 export async function register(page: Page, request: APIRequestContext) {
   const email = uniqueEmail();
   await page.goto("/sign-up");
-  await submitCredentials(page, email);
+  await submitRegistration(page, email);
   await enterCode(page, await readCode(request, email));
   await expect(page.getByRole("heading", { name: "Account" })).toBeVisible();
   return email;

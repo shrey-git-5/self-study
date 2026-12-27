@@ -23,6 +23,10 @@ class User(AbstractUser):
     """A person identified by email address. There is no username or phone number."""
 
     username = None  # type: ignore[assignment]
+    # One field, because not every name splits into a first and a last name.
+    first_name = None  # type: ignore[assignment]
+    last_name = None  # type: ignore[assignment]
+    name = models.CharField(max_length=150)
     email = models.EmailField("email address", max_length=254)
 
     USERNAME_FIELD = "email"
@@ -41,3 +45,14 @@ class User(AbstractUser):
 
     def __str__(self) -> str:
         return self.email
+
+    def get_full_name(self) -> str:
+        return self.name
+
+    def get_short_name(self) -> str:
+        return self.name
+
+
+def display_name(user: User) -> str:
+    """Used by allauth in API responses and emails."""
+    return user.name or user.email
