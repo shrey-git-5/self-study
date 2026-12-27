@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router";
 
 import type { ApiError } from "../api/client";
@@ -14,14 +14,19 @@ import {
   type Schedule,
   setPace,
 } from "../api/learning";
+import { openPathTest } from "../api/study";
 import { useSubmit } from "../auth/useSubmit";
 import { Button } from "../components/Button";
+import { ButtonLink } from "../components/ButtonLink";
 import { ConfirmButton } from "../components/ConfirmButton";
 import { Select, TextArea } from "../components/Field";
+import { Icon } from "../components/Icon";
 import { Notice } from "../components/Notice";
 import { Page } from "../components/Page";
+import { Progress } from "../components/Progress";
+import { pictureOf } from "../learning/areas";
 import { calendarDate, duration, plural } from "../learning/format";
-import { ModuleDetails } from "../learning/ModuleDetails";
+import { LevelList } from "../learning/LevelList";
 import { paceOptions } from "../learning/pace";
 import { PathEditor } from "../learning/PathEditor";
 import { tint } from "../learning/tints";
@@ -235,6 +240,24 @@ function List({ title, items }: { title: string; items: string[] }) {
   );
 }
 
+/** What the path is, and the two ways to begin. */
+function Banner({ path, children }: { path: Path; children: ReactNode }) {
+  return (
+    <section className="relative isolate mb-8 overflow-hidden rounded-panel border border-line bg-picture">
+      <img
+        src={pictureOf(path.goal.area)}
+        alt=""
+        className="absolute inset-y-0 right-0 -z-10 h-full w-[46%] object-cover [mask-image:linear-gradient(to_right,transparent,black_30%)] max-md:hidden"
+      />
+      <div className="grid gap-4 p-6 sm:p-9 md:w-[60%]">
+        <h1 className="text-4xl leading-[1.05] sm:text-5xl">{path.title}</h1>
+        {path.overview && <p className="text-lg leading-snug">{path.overview}</p>}
+        {children}
+      </div>
+    </section>
+  );
+}
+
 function PathPage({ path, schedule, reload }: { path: Path; schedule: Schedule; reload: () => Promise<void> }) {
   const navigate = useNavigate();
   const fresh: boolean = useLocation().state?.fresh ?? false;
@@ -244,95 +267,127 @@ function PathPage({ path, schedule, reload }: { path: Path; schedule: Schedule; 
     await acceptPath(path.id);
     await reload();
   });
+  const lessons = path.modules.flatMap((module) => module.lessons);
+  const done = lessons.filter(({ completed }) => completed).length;
+  const next = lessons.find(({ completed }) => !completed);
+  const testing = useSubmit(async () => {
+    const test = await openPathTest(path.id, next && !done ? "start" : "final");
+    await navigate(`/tests/${test.id}`);
+  });
   const editing = mode === "edit";
 
+  useEffect(() => {
+    document.title = `${path.title} · Self Study`;
+  }, [path.title]);
+
   return (
-    <Page
-      title={path.title}
-      intro={
-        <>
-          <p>
-            {isDraft ? "Draft for" : "Goal"}: {path.goal.statement}
-          </p>
-          <Timing path={path} schedule={schedule} />
-        </>
-      }
-      actions={
-        editing ? (
-          <Button onClick={() => setMode("read")}>Finish editing</Button>
-        ) : (
-          <>
-            {isDraft && (
-              <Button busy={accepting.busy} onClick={() => void accepting.run()}>
+    <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-10">
+      <Banner path={path}>
+        {done > 0 && (
+          <div className="grid max-w-sm gap-2">
+            <Progress share={done / lessons.length} className="bg-card" />
+            <p>
+              {done} of {plural(lessons.length, "lesson")} done
+            </p>
+          </div>
+        )}
+        {!editing && (
+          <div className="mt-1 flex flex-wrap gap-3">
+            {isDraft ? (
+              <Button
+                className="min-h-13 px-8 text-lg"
+                busy={accepting.busy}
+                onClick={() => void accepting.run()}
+              >
                 Use this path
               </Button>
+            ) : (
+              next && (
+                <ButtonLink to={`/lessons/${next.id}`} className="min-h-13 px-8 text-lg">
+                  {done ? "Continue learning" : "Start learning"}
+                </ButtonLink>
+              )
             )}
-            <Button variant="secondary" onClick={() => setMode("edit")}>
-              Edit
-            </Button>
-            <Button variant="secondary" onClick={() => setMode("request")}>
-              New version
-            </Button>
-            {isDraft && (
-              <ConfirmButton
-                variant="text"
-                question="Discard this draft? It cannot be brought back."
-                confirmLabel="Discard"
-                onConfirm={async () => {
-                  await deletePath(path.id);
-                  await navigate("/learning");
-                }}
+            {!isDraft && lessons.length > 0 && (
+              <Button
+                variant={next ? "secondary" : "primary"}
+                className="min-h-13 px-8 text-lg"
+                busy={testing.busy}
+                onClick={() => void testing.run()}
               >
-                Discard
-              </ConfirmButton>
+                {done ? "Test what I know now" : "Test what I know"}
+              </Button>
             )}
-          </>
-        )
-      }
-    >
-      {mode === "request" && <ChangeRequest path={path} onDone={() => setMode("read")} />}
-      <div className="mb-10 grid gap-3 empty:hidden">
-        {accepting.error && <Notice tone="error">{accepting.error.message}</Notice>}
+          </div>
+        )}
+        {path.goal.area === "money" && (
+          <p className="flex items-center gap-2 text-base">
+            <Icon name="info" className="size-5 text-amber-ink" />
+            For learning only. Not investment advice.
+          </p>
+        )}
+      </Banner>
+
+      <div className="mb-8 grid gap-3 empty:hidden">
+        {(accepting.error ?? testing.error) && (
+          <Notice tone="error">{(accepting.error ?? testing.error)?.message}</Notice>
+        )}
         <OtherVersion path={path} />
         <Late schedule={schedule} />
         <BrokenDependencies path={path} />
       </div>
+
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
+        <Timing path={path} schedule={schedule} />
+        <div className="flex flex-wrap gap-x-5">
+          {editing ? (
+            <Button onClick={() => setMode("read")}>Finish editing</Button>
+          ) : (
+            <>
+              <Button variant="text" onClick={() => setMode("edit")}>
+                Edit
+              </Button>
+              <Button variant="text" onClick={() => setMode("request")}>
+                New version
+              </Button>
+              {isDraft && (
+                <ConfirmButton
+                  variant="text"
+                  question="Discard this draft? It cannot be brought back."
+                  confirmLabel="Discard"
+                  onConfirm={async () => {
+                    await deletePath(path.id);
+                    await navigate("/learning");
+                  }}
+                >
+                  Discard
+                </ConfirmButton>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+      {mode === "request" && <ChangeRequest path={path} onDone={() => setMode("read")} />}
+
       {editing ? (
         <PathEditor path={path} onSaved={reload} />
       ) : (
-        <div className="grid gap-x-16 gap-y-12 lg:grid-cols-[1fr_18rem]">
-          <aside className="grid content-start gap-8 lg:order-last">
-            {path.overview && <p className="text-lg leading-snug">{path.overview}</p>}
+        <>
+          <LevelList modules={path.modules} nextId={next?.id} rising={fresh} />
+          <div className="mt-14 grid gap-10 md:grid-cols-2">
             <List title="You will be able to" items={path.objectives} />
             <List title="Before you start" items={path.prerequisites} />
-          </aside>
-          <div className="min-w-0">
-            <h2 className="sr-only">Modules</h2>
-            <ol>
-              {path.modules.map((module, index) => (
-                <ModuleDetails
-                  key={module.id}
-                  module={module}
-                  index={index}
-                  risesAfter={
-                    fresh
-                      ? path.modules.slice(0, index).reduce((n, { lessons }) => n + lessons.length, 0)
-                      : undefined
-                  }
-                />
-              ))}
-            </ol>
-            {schedule.total_minutes > 0 && (
-              <section className="mt-10">
-                <h2 className="text-4xl leading-tight">Week by week</h2>
-                <PaceForm goal={path.goal} onSaved={reload} />
-                <WeekPlan path={path} schedule={schedule} />
-              </section>
-            )}
           </div>
-        </div>
+          {schedule.total_minutes > 0 && (
+            <section className="mt-14">
+              <h2 className="text-3xl leading-tight">Week by week</h2>
+              <PaceForm goal={path.goal} onSaved={reload} />
+              <WeekPlan path={path} schedule={schedule} />
+            </section>
+          )}
+        </>
       )}
-    </Page>
+    </div>
   );
 }
 

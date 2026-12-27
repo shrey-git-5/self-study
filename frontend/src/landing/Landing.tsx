@@ -16,22 +16,26 @@ import { Subjects } from "./Subjects";
 const SECTIONS = [
   { id: "subjects", label: "Subjects" },
   { id: "plan", label: "How it works" },
-  { id: "next", label: "What is coming" },
+  { id: "lessons", label: "Lessons" },
   { id: "questions", label: "Questions" },
 ];
 
-const NEXT = [
+const LESSON = [
   {
-    title: "Lessons in one place",
-    detail: "A few good videos for each lesson, best fit first, with a summary and notes beside the one you pick.",
+    title: "Videos from YouTube",
+    detail: "Up to five for each lesson, best fit first, with the reason. You can also search or paste a link.",
   },
   {
-    title: "A record of your work",
-    detail: "Pick up where you stopped. Progress counts only what you finish.",
+    title: "A summary and notes",
+    detail: "Written from what the video says and shows. Click a time to go to that moment.",
   },
   {
-    title: "Help while you study",
-    detail: "Ask for a simpler explanation, another example or a quick check of what you know.",
+    title: "Someone to ask",
+    detail: "Get a simpler explanation or another example without leaving the lesson.",
+  },
+  {
+    title: "Tests that show what to go over again",
+    detail: "Five questions after a lesson. A bigger test before the path and at its end.",
   },
 ];
 
@@ -49,7 +53,7 @@ const QUESTIONS = [
   {
     question: "Does it work for every subject?",
     answer:
-      "You can ask for any subject. The plan will be better for some than for others, so every path starts as a draft that you read and change before you use it.",
+      "You can ask for any subject. The plan will be better for some than for others, and you can change any part of a path.",
   },
   {
     question: "Who writes the path?",
@@ -59,7 +63,7 @@ const QUESTIONS = [
   {
     question: "What is sent to the AI service?",
     answer:
-      "What you want to learn, and your answers about yourself, your aim, your level and your time. Your name and email address are not sent.",
+      "What you want to learn, your aim, level and time, the video you ask notes for, and the questions you type. Your name, email address and what you say about yourself are not sent.",
   },
   {
     question: "Can I study in my own language?",
@@ -185,19 +189,18 @@ export function Landing() {
           </div>
         </section>
 
-        <section id="next" className="bg-accent-strong text-paper">
+        <section id="lessons" className="bg-accent-strong text-paper">
           <div className="gutter grid gap-12 py-24 sm:py-32 lg:grid-cols-[1fr_1.15fr] lg:gap-20">
             <div className="grid max-w-xl content-start gap-4">
               <h2 className="text-4xl leading-[1.08] sm:text-5xl">
-                Planning works today. Studying here comes next.
+                Everything for a lesson, on one page.
               </h2>
               <p className="text-lg text-sage">
-                Self Study is still being built. You can create, change and schedule a path now.
-                These parts are not ready yet.
+                Watch, read, ask and check yourself without looking for the next tab.
               </p>
             </div>
             <ul>
-              {NEXT.map(({ title, detail }) => (
+              {LESSON.map(({ title, detail }) => (
                 <li key={title} className="border-t border-paper/25 py-6">
                   <h3 className="font-display text-2xl leading-tight font-medium">{title}</h3>
                   <p className="mt-1 text-lg text-sage">{detail}</p>

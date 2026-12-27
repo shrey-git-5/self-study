@@ -1,21 +1,8 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
-import { register } from "./helpers";
+import { createPath, PATH_TITLE as title, register } from "./helpers";
 
 // The AI service is replaced by backend/gemini_stub.py. Everything else is real.
-
-async function createPath(page: Page, statement = "Analyse my spending with Python") {
-  await page.goto("/goals/new");
-  await page.getByText("Learn a subject properly").click();
-  await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByLabel("Type what you want to learn").fill(statement);
-  await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByText("New to it").click();
-  await page.getByText("60 min a day").click();
-  await page.getByRole("button", { name: "Create my path" }).click();
-}
-
-const title = "Python for a first data project";
 
 test("the landing page leads to registration", async ({ page }) => {
   await page.goto("/");
@@ -58,21 +45,21 @@ test("the public site works without the server", async ({ page }) => {
   await expect(page.getByText(/^Builds on "Everyday present tense"/)).toBeVisible();
 });
 
-test("a goal becomes a path that can be accepted", async ({ page, request }) => {
+test("a goal becomes a path that can be started", async ({ page, request }) => {
   await register(page, request);
   await createPath(page);
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
-  await expect(page.getByText("3 h 15 min in all.")).toBeVisible();
-  await expect(page.getByText("after 4 days")).toBeVisible();
-
-  await page.getByRole("button", { name: "Use this path" }).click();
-  await expect(page.getByRole("button", { name: "Use this path" })).toHaveCount(0);
+  await expect(page.getByText("4 h in all.")).toBeVisible();
+  for (const level of ["Basic", "Medium", "Advanced"]) {
+    await expect(page.getByRole("heading", { name: level, exact: true })).toBeVisible();
+  }
 
   await page.getByRole("link", { name: "My learning", exact: true }).click();
-  await expect(page.getByText("2 modules, 3 h 15 min")).toBeVisible();
+  await expect(page.getByText("0 of 4 lessons done, 4 h")).toBeVisible();
+  await expect(page.getByText("Next lesson: Variables and types")).toBeVisible();
 
   // The next goal starts with the same preferences.
-  await page.getByRole("link", { name: "New path" }).first().click();
+  await page.goto("/goals/new");
   await page.getByText("Get better at my work").click();
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByText("Data and analytics").click();
@@ -96,11 +83,11 @@ test("a path can be edited", async ({ page, request }) => {
   await page.getByLabel("Lesson title").fill("Draw a chart");
   await page.getByLabel("Minutes", { exact: true }).fill("45");
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("4 h in all.")).toBeVisible();
+  await expect(page.getByText("4 h 45 min in all.")).toBeVisible();
 
   await page.getByRole("button", { name: "Remove A tip calculator" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Remove" }).click();
-  await expect(page.getByText("3 h 15 min in all.")).toBeVisible();
+  await expect(page.getByText("4 h in all.")).toBeVisible();
 
   await page.getByRole("button", { name: "Finish editing" }).click();
   await page.reload();
@@ -108,11 +95,10 @@ test("a path can be edited", async ({ page, request }) => {
   await expect(page.getByText("A tip calculator")).toHaveCount(0);
 });
 
-test("a new version leaves the accepted path in place", async ({ page, request }) => {
+test("a new version waits until it is accepted", async ({ page, request }) => {
   await register(page, request);
   await createPath(page);
-  await page.getByRole("button", { name: "Use this path" }).click();
-  await expect(page.getByRole("button", { name: "Use this path" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: title })).toBeVisible();
   const accepted = page.url();
 
   await page.getByRole("button", { name: "New version" }).click();
@@ -121,6 +107,10 @@ test("a new version leaves the accepted path in place", async ({ page, request }
   await expect(page.getByText("You are still following your current path.")).toBeVisible();
   await page.getByRole("link", { name: "Open the current path" }).click();
   await expect(page).toHaveURL(accepted);
+
+  await page.getByRole("link", { name: "Review the draft" }).click();
+  await page.getByRole("button", { name: "Use this path" }).click();
+  await expect(page.getByRole("link", { name: "Start learning" })).toBeVisible();
 });
 
 test("a goal that cannot be taught is explained", async ({ page, request }) => {
@@ -138,5 +128,5 @@ test("a goal can be deleted", async ({ page, request }) => {
   await page.getByRole("link", { name: "My learning", exact: true }).click();
   await page.getByRole("button", { name: `Delete ${title}` }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
-  await expect(page.getByRole("link", { name: "Create my first path" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Start with anything." })).toBeVisible();
 });

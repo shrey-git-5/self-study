@@ -40,6 +40,10 @@ export const LESSON_KINDS = {
   assessment: "Assessment",
 };
 
+/** How far into the subject a module is. A path goes through them in this order. */
+export const PATH_LEVELS = { basic: "Basic", medium: "Medium", advanced: "Advanced" };
+export type Level = keyof typeof PATH_LEVELS;
+
 export interface Preferences {
   /** Null when the learner keeps their time flexible. */
   daily_minutes: number | null;
@@ -97,6 +101,12 @@ export interface PathSummary {
   status: "draft" | "active";
   modules: ModuleSummary[];
   total_minutes: number;
+  lesson_count: number;
+  completed_count: number;
+  /** When a lesson was last opened. */
+  opened_at: string | null;
+  /** The first lesson that is not completed. */
+  next_lesson: { id: number; title: string } | null;
 }
 
 export interface Goal extends NewGoal {
@@ -112,11 +122,13 @@ export interface Lesson {
   kind: keyof typeof LESSON_KINDS;
   description: string;
   estimated_minutes: number;
+  completed: boolean;
 }
 
 export interface Module {
   id: number;
   title: string;
+  level: Level;
   summary: string;
   objectives: string[];
   requires: number[];
@@ -146,10 +158,10 @@ export interface Schedule {
 type ModuleFields = Pick<Module, "title" | "summary">;
 type LessonFields = Pick<Lesson, "title" | "kind" | "description" | "estimated_minutes">;
 
-async function send<T>(method: "POST" | "PUT" | "PATCH" | "DELETE", path: string, body?: unknown) {
+export async function send<T>(method: "POST" | "PUT" | "PATCH" | "DELETE", path: string, body?: unknown) {
   return (await request<T>(`${BASE}${path}`, { method, body })).body;
 }
-const get = async <T>(path: string) => (await request<T>(`${BASE}${path}`)).body;
+export const get = async <T>(path: string) => (await request<T>(`${BASE}${path}`)).body;
 
 export const isWorking = (job: Job | null) =>
   job?.status === "queued" || job?.status === "running";

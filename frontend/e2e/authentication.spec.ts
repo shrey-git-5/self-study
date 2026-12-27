@@ -49,7 +49,7 @@ test("signing in needs the password and then the code", async ({ page, request }
   await enterCode(page, code === "000000" ? "111111" : "000000");
   await expect(page.getByText("Incorrect code.")).toBeVisible();
   await enterCode(page, code);
-  await expect(page.getByRole("heading", { name: "What do you want to learn?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What are we learning today?" })).toBeVisible();
 
   const cookies = await page.context().cookies();
   expect(cookies.find((cookie) => cookie.name === "sessionid")?.httpOnly).toBe(true);
@@ -120,7 +120,7 @@ test("another browser can be signed out remotely", async ({ page, request, brows
   await other.goto("/sign-in");
   await submitCredentials(other, email);
   await enterCode(other, await readCode(request, email, 2));
-  await expect(other.getByRole("heading", { name: "What do you want to learn?" })).toBeVisible();
+  await expect(other.getByRole("heading", { name: "What are we learning today?" })).toBeVisible();
 
   await page.goto("/account");
   await page.getByRole("button", { name: /^Sign out .+ on / }).click();

@@ -247,7 +247,7 @@ function LearnerForm({ learner }: { learner: LearnerProfile }) {
   return (
     <form onSubmit={saving.onSubmit} className="grid gap-5">
       {saving.error && !fieldError && <Notice tone="error">{saving.error.message}</Notice>}
-      {saved && <Notice tone="info">Saved. New paths will use this.</Notice>}
+      {saved && <Notice tone="info">Saved.</Notice>}
       <StageQuestion
         {...answer}
         error={fieldError}

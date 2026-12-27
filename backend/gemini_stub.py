@@ -5,6 +5,7 @@ The browser tests start it as a program; pytest runs it in a thread.
 """
 
 import json
+import secrets
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
@@ -76,10 +77,12 @@ PATH: dict[str, Any] = {
 }
 
 
-# Test data. These videos do not exist.
+# Test data. These videos do not exist. Notes on a video are kept for everyone, so each run of the
+# browser tests, which share a database, gets videos of its own.
+ID_START = "testvideo" if __name__ != "__main__" else secrets.token_hex(5)[:9]
 VIDEOS: list[dict[str, Any]] = [
     {
-        "id": f"testvideo{number:02}",
+        "id": f"{ID_START}{number:02}",
         "snippet": {
             "title": title,
             "channelTitle": "Test Channel",
@@ -231,4 +234,6 @@ class _Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    # Searches are remembered for a day, so these must be new as well.
+    PATH["modules"][0]["lessons"][0]["video_query"] += f" {ID_START}"
     GeminiStub(int(sys.argv[1])).serve_forever()

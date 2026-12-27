@@ -15,6 +15,7 @@ const modules = (drafts: ModuleDraft[]): Module[] =>
   drafts.map(([title, summary, requires, lessons], index) => ({
     id: index + 1,
     title,
+    level: "basic",
     summary,
     requires,
     objectives: [],
@@ -24,6 +25,7 @@ const modules = (drafts: ModuleDraft[]): Module[] =>
       kind,
       description: "",
       estimated_minutes,
+      completed: false,
     })),
   }));
 

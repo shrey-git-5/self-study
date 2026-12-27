@@ -8,70 +8,160 @@ import {
   type Goal,
   isWorking,
   listGoals,
+  type PathSummary,
 } from "../api/learning";
 import { useLoaded } from "../auth/useLoaded";
-import { Button } from "../components/Button";
 import { ButtonLink } from "../components/ButtonLink";
 import { ConfirmButton } from "../components/ConfirmButton";
-import { Courtyard } from "../components/Courtyard";
+import { GoArrow } from "../components/GoArrow";
 import { Notice } from "../components/Notice";
 import { Page } from "../components/Page";
+import { Pages } from "../components/Pages";
+import { Progress } from "../components/Progress";
+import { StartTopic } from "../components/StartTopic";
+import desk from "../art/scenes/desk.webp";
+import { pictureOf } from "../learning/areas";
 import { duration, plural } from "../learning/format";
-import { PathBar } from "../learning/PathBar";
 
-const FIRST_STEPS = [
-  { title: "Say where you are", detail: "Your goal, your level now and the minutes you have each day." },
-  { title: "Review the draft", detail: "Change the order, remove what you know and add what is missing." },
-  { title: "Follow the dates", detail: "See what to study each day and when you would finish." },
-];
+const currentPath = (goal: Goal) =>
+  goal.paths.find(({ status }) => status === "active") ?? goal.paths[0];
 
-function describe(goal: Goal) {
-  const path = goal.paths.find(({ status }) => status === "active") ?? goal.paths[0];
-  const own = `/goals/${goal.id}`;
-  if (path) {
-    const size = `${plural(path.modules.length, "module")}, ${duration(path.total_minutes)}`;
-    const state = path.status === "draft" ? "Draft to review. " : "";
-    return { path, to: `/paths/${path.id}`, title: path.title, detail: `${state}${size}` };
-  }
-  if (isWorking(goal.latest_job)) {
-    return { to: own, title: goal.statement, detail: "The path is being prepared" };
-  }
-  const detail = goal.latest_job?.status === "failed" ? "The path could not be made" : "No path yet";
-  return { to: own, title: goal.statement, detail };
+const doneOf = ({ completed_count, lesson_count }: PathSummary) =>
+  `${completed_count} of ${plural(lesson_count, "lesson")} done`;
+
+/** The path to go on with: the one studied last, or else the newest. */
+function pathToContinue(goals: Goal[]) {
+  const started = goals.flatMap((goal) => {
+    const path = currentPath(goal);
+    return path ? [{ goal, path }] : [];
+  });
+  return started.reduce<(typeof started)[number] | undefined>(
+    (best, item) =>
+      best && (best.path.opened_at ?? "") >= (item.path.opened_at ?? "") ? best : item,
+    undefined,
+  );
 }
 
-function GoalItem({ goal, onDeleted }: { goal: Goal; onDeleted: () => void }) {
-  const { path, to, title, detail } = describe(goal);
+function Continue({ goal, path }: { goal: Goal; path: PathSummary }) {
+  const next = path.next_lesson;
   return (
-    <li className="relative flex flex-col justify-between gap-8 rounded-panel border border-line bg-card p-6 transition-colors hover:border-control">
-      <div className="flex items-start justify-between gap-6">
-        <div className="min-w-0">
-          <h2 className="text-2xl leading-tight">
-            {/* The whole tile opens the path. Delete stays above it. */}
-            <Link to={to} className="after:absolute after:inset-0 after:rounded-panel">
-              {title}
-            </Link>
-          </h2>
-          {title !== goal.statement && <p className="mt-1">{goal.statement}</p>}
-          <p className="mt-1 text-muted">{detail}</p>
+    <section className="grid overflow-hidden rounded-panel border border-line bg-card md:grid-cols-[1.15fr_1fr]">
+      <div className="relative min-h-52 bg-picture md:min-h-76">
+        <img src={pictureOf(goal.area)} alt="" className="absolute inset-0 size-full object-cover" />
+      </div>
+      <div className="grid content-center gap-3 p-6 sm:p-9">
+        <h2 className="text-3xl leading-tight sm:text-4xl">{path.title}</h2>
+        <p className="text-lg">
+          {next ? `Next lesson: ${next.title}` : "You have completed every lesson."}
+        </p>
+        <div className="mt-1 grid max-w-xs gap-2">
+          <Progress share={path.lesson_count ? path.completed_count / path.lesson_count : 0} />
+          <p className="text-base text-muted">{doneOf(path)}</p>
         </div>
-        <div className="relative z-10">
-          <ConfirmButton
-            variant="text"
-            aria-label={`Delete ${title}`}
-            question={`Delete "${goal.statement}"? Its path goes with it and cannot be brought back.`}
-            confirmLabel="Delete"
-            onConfirm={async () => {
-              await deleteGoal(goal.id);
-              onDeleted();
-            }}
+        <div className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-2">
+          <ButtonLink
+            to={next ? `/lessons/${next.id}` : `/paths/${path.id}`}
+            className="min-h-13 px-9 text-lg"
           >
-            Delete
-          </ConfirmButton>
+            {!next ? "Open the path" : path.completed_count || path.opened_at ? "Continue" : "Start"}
+          </ButtonLink>
+          {next && (
+            <ButtonLink variant="text" to={`/paths/${path.id}`}>
+              See the whole path
+            </ButtonLink>
+          )}
         </div>
       </div>
-      {path && <PathBar modules={path.modules} />}
+    </section>
+  );
+}
+
+function describe(goal: Goal) {
+  const path = currentPath(goal);
+  if (path) {
+    return {
+      to: `/paths/${path.id}`,
+      title: path.title,
+      detail: `${doneOf(path)}, ${duration(path.total_minutes)}`,
+    };
+  }
+  const to = `/goals/${goal.id}`;
+  if (isWorking(goal.latest_job)) {
+    return { to, title: goal.statement, detail: "The path is being prepared" };
+  }
+  const detail = goal.latest_job?.status === "failed" ? "The path could not be made" : "No path yet";
+  return { to, title: goal.statement, detail };
+}
+
+function GoalCard({ goal, onDeleted }: { goal: Goal; onDeleted: () => void }) {
+  const { to, title, detail } = describe(goal);
+  return (
+    <li className="group relative flex flex-col overflow-hidden rounded-panel border border-line bg-card transition-[border-color,box-shadow] hover:border-control hover:shadow-[0_12px_28px_rgb(37_54_43/0.1)]">
+      <div className="overflow-hidden bg-picture">
+        <img
+          src={pictureOf(goal.area)}
+          alt=""
+          loading="lazy"
+          className="aspect-16/9 w-full object-cover transition-[scale] duration-500 group-hover:scale-104"
+        />
+      </div>
+      <div className="flex flex-1 flex-col gap-3 p-5">
+        <div className="flex items-start justify-between gap-4">
+          <h3 className="font-display text-2xl leading-tight font-medium">
+            {/* The whole card opens the path. Delete stays above it. */}
+            <Link to={to} className="after:absolute after:inset-0">
+              {title}
+            </Link>
+          </h3>
+          <GoArrow />
+        </div>
+        <div className="mt-auto flex items-center justify-between gap-4">
+          <p className="text-base text-muted">{detail}</p>
+          <div className="relative z-10">
+            <ConfirmButton
+              variant="text"
+              className="text-base"
+              aria-label={`Delete ${title}`}
+              question={`Delete "${goal.statement}"? Its path, notes and tests go with it and cannot be brought back.`}
+              confirmLabel="Delete"
+              onConfirm={async () => {
+                await deleteGoal(goal.id);
+                onDeleted();
+              }}
+            >
+              Delete
+            </ConfirmButton>
+          </div>
+        </div>
+      </div>
     </li>
+  );
+}
+
+function FirstPath({ unfinished }: { unfinished: boolean }) {
+  return (
+    <section className="grid overflow-hidden rounded-panel border border-line bg-card lg:grid-cols-2">
+      <img src={desk} alt="" className="h-64 w-full object-cover object-[42%_50%] lg:h-full" />
+      <div className="grid content-center gap-5 p-6 sm:p-10">
+        <h2 className="text-3xl leading-tight sm:text-4xl">Start with anything.</h2>
+        <p className="text-lg">
+          Name a topic, and get lessons from basic to advanced. Every lesson has YouTube videos,
+          a summary, notes, a helper for your questions and a test.
+        </p>
+        {unfinished ? (
+          <div>
+            <ButtonLink to="/welcome">Continue setting up</ButtonLink>
+          </div>
+        ) : (
+          <StartTopic />
+        )}
+        <p>
+          <Link to="/explore" className="text-accent underline underline-offset-4">
+            Look through the topics
+          </Link>
+        </p>
+      </div>
+    </section>
   );
 }
 
@@ -88,51 +178,32 @@ export function Learning() {
     showPage(wasLastRow ? query.page - 1 : query.page);
   }
 
-  if (data?.count === 0 && profile) {
-    if (profile.status === "open") return <Navigate to="/welcome" replace />;
-    const unfinished = profile.status === "skipped";
-    return (
-      <Page title="Your study space">
-        <section className="relative isolate mb-12 grid content-center gap-5 overflow-hidden rounded-panel bg-sky px-6 pt-8 pb-56 sm:min-h-88 sm:px-10 sm:pb-8">
-          <Courtyard className="absolute right-0 bottom-0 -z-10 h-52 w-full [mask-image:linear-gradient(transparent,black_30%)] sm:h-full sm:w-[62%] sm:[mask-image:linear-gradient(to_right,transparent,black_35%)]" />
-          <h2 className="max-w-sm text-4xl leading-tight sm:text-5xl">What do you want to learn?</h2>
-          <p className="max-w-xs text-lg">Name a topic and get an ordered path to review.</p>
-          <div>
-            <ButtonLink to={unfinished ? "/welcome" : "/goals/new"}>
-                {unfinished ? "Continue setting up" : "Create my first path"}
-              </ButtonLink>
-          </div>
-        </section>
-        <ol className="grid gap-x-12 gap-y-8 md:grid-cols-3">
-          {FIRST_STEPS.map(({ title, detail }) => (
-            <li key={title}>
-              <h3 className="font-display text-2xl leading-tight font-medium">{title}</h3>
-              <p className="mt-1 text-muted">{detail}</p>
-            </li>
-          ))}
-        </ol>
-      </Page>
-    );
-  }
+  const isNew = data?.count === 0;
+  if (isNew && profile?.status === "open") return <Navigate to="/welcome" replace />;
+  const current = data && query.page === 1 ? pathToContinue(data.results) : undefined;
 
   return (
-    <Page title="My learning" actions={<ButtonLink to="/goals/new">New path</ButtonLink>}>
+    <Page title="What are we learning today?">
       {(error ?? profileError) && <Notice tone="error">{error ?? profileError}</Notice>}
       {!data && !error && <p className="text-muted">Loading</p>}
-      <ul className="grid gap-6 md:grid-cols-2">
-        {data?.results.map((goal) => (
-          <GoalItem key={goal.id} goal={goal} onDeleted={onDeleted} />
-        ))}
-      </ul>
-      {data && (data.next || data.previous) && (
-        <div className="mt-12 flex gap-3">
-          <Button variant="secondary" disabled={!data.previous} onClick={() => showPage(query.page - 1)}>
-            Newer
-          </Button>
-          <Button variant="secondary" disabled={!data.next} onClick={() => showPage(query.page + 1)}>
-            Older
-          </Button>
-        </div>
+      {isNew && profile && <FirstPath unfinished={profile.status === "skipped"} />}
+      {current && <Continue {...current} />}
+      {data && data.count > 0 && (
+        <>
+          <section className="mt-12">
+            <h2 className="mb-5 text-3xl leading-tight">Your paths</h2>
+            <ul className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+              {data.results.map((goal) => (
+                <GoalCard key={goal.id} goal={goal} onDeleted={onDeleted} />
+              ))}
+            </ul>
+            <Pages of={data} page={query.page} onPage={showPage} />
+          </section>
+          <section className="mt-14 max-w-3xl">
+            <h2 className="mb-5 text-3xl leading-tight">Learn something new</h2>
+            <StartTopic />
+          </section>
+        </>
       )}
     </Page>
   );

@@ -8,6 +8,8 @@ const env = {
   CELERY_QUEUE: "e2e",
   GEMINI_API_KEY: "not-a-real-key",
   GOOGLE_GEMINI_BASE_URL: "http://127.0.0.1:8101",
+  YOUTUBE_API_KEY: "not-a-real-key",
+  YOUTUBE_API_URL: "http://127.0.0.1:8101/youtube/v3",
 };
 
 export default defineConfig({
@@ -21,7 +23,7 @@ export default defineConfig({
   },
   projects: [{ name: "chromium", use: devices["Desktop Chrome"] }],
   // These servers use their own ports and job queue, so the tests can run beside a normal
-  // development setup and never call the real AI service.
+  // development setup and never call the real AI service or YouTube.
   webServer: [
     {
       command: "uv run python gemini_stub.py 8101",

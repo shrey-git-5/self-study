@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from "react";
-import { Navigate, useNavigate, useSearchParams } from "react-router";
+import { Navigate, useLocation, useNavigate, useSearchParams } from "react-router";
 
 import { getUsage, type Usage } from "../api/account";
 import { ApiError } from "../api/client";
@@ -18,7 +18,7 @@ import { Button } from "../components/Button";
 import { ButtonLink } from "../components/ButtonLink";
 import { FullPageMessage } from "../components/FullPageMessage";
 import { Notice } from "../components/Notice";
-import { AREAS, areaOf } from "../learning/areas";
+import { type Area, AREAS, areaOf } from "../learning/areas";
 import { forget, recall } from "../learning/wanted";
 import { AreaQuestion } from "./AreaQuestion";
 import { type Pace, PaceQuestion } from "./PaceQuestion";
@@ -32,6 +32,8 @@ type Question = "stage" | "purpose" | "area" | "topic" | "pace";
 
 const ONBOARDING: Question[] = ["stage", "purpose", "area", "topic", "pace"];
 const NEW_PATH: Question[] = ONBOARDING.slice(1);
+/** When the topic was already named, on the dashboard or in Explore. */
+const CHOSEN_TOPIC: Question[] = ["purpose", "pace"];
 
 /** Where each question stands on the walk from the garden to the desk. */
 const PLACES: Record<Question, number> = { stage: 0, purpose: 1, area: 2, topic: 2.5, pace: 3 };
@@ -61,13 +63,15 @@ function walkForward() {
 interface Props {
   /** The first-time questions are saved after each step. A later path is not. */
   onboarding: boolean;
+  questions: Question[];
   start: Answers;
   step: number;
   defaults: Preferences;
 }
 
-function Questions({ onboarding, start, step, defaults }: Props) {
+function Questions({ onboarding, questions, start, step, defaults }: Props) {
   const navigate = useNavigate();
+  const location = useLocation();
   const [params, setParams] = useSearchParams();
   const { data: usage } = useLoaded<Usage>(getUsage);
   const [answers, setAnswers] = useState(start);
@@ -76,7 +80,6 @@ function Questions({ onboarding, start, step, defaults }: Props) {
   const [text, setText] = useState(start.area === "other" ? start.topic : "");
   const [missing, setMissing] = useState(false);
 
-  const questions = onboarding ? ONBOARDING : NEW_PATH;
   // A step in the address cannot jump over an unanswered question.
   const reachable = questions.findIndex((question) => !isAnswered(question, answers));
   const index = Math.min(Math.max((Number(params.get("step")) || step) - 1, 0), reachable);
@@ -85,7 +88,8 @@ function Questions({ onboarding, start, step, defaults }: Props) {
   const change = (changes: Partial<Answers>) => setAnswers({ ...answers, ...changes });
   const goTo = (next: number) => {
     if (next > index) walkForward();
-    setParams({ step: String(next + 1) }, { viewTransition: true });
+    // The state holds a topic chosen before these questions.
+    setParams({ step: String(next + 1) }, { viewTransition: true, state: location.state });
   };
 
   const moving = useSubmit(async () => {
@@ -237,17 +241,33 @@ export function Onboarding() {
   if (status === "finished") return <Navigate to="/learning" replace />;
   // A choice made on the public site is only a start, so it never replaces an answer.
   if (!answers.area) Object.assign(answers, recall());
-  return <Questions onboarding start={answers} step={step} defaults={data.defaults} />;
+  return (
+    <Questions
+      onboarding
+      questions={ONBOARDING}
+      start={answers}
+      step={step}
+      defaults={data.defaults}
+    />
+  );
 }
 
 /** The same questions for every later path, without the one about the learner. */
 export function NewPath() {
+  const chosen = useLocation().state as { area: Area; topic: string } | null;
   const { data, error } = useLoaded<Loaded>(load);
   if (!data) return <FullPageMessage title={error ?? "Loading"} />;
   return (
     <Questions
       onboarding={false}
-      start={{ stage: "", background: "", purpose: "", area: "", topic: "" }}
+      questions={chosen ? CHOSEN_TOPIC : NEW_PATH}
+      start={{
+        stage: "",
+        background: "",
+        purpose: "",
+        area: chosen?.area ?? "",
+        topic: chosen?.topic ?? "",
+      }}
       step={1}
       defaults={data.defaults}
     />

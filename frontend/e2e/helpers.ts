@@ -56,6 +56,19 @@ export async function startOnboarding(page: Page, request: APIRequestContext) {
 export async function register(page: Page, request: APIRequestContext) {
   const email = await startOnboarding(page, request);
   await page.getByRole("button", { name: "Skip for now" }).click();
-  await expect(page.getByRole("heading", { name: "What do you want to learn?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What are we learning today?" })).toBeVisible();
   return email;
+}
+
+export const PATH_TITLE = "Python for a first data project";
+
+export async function createPath(page: Page, statement = "Analyse my spending with Python") {
+  await page.goto("/goals/new");
+  await page.getByText("Learn a subject properly").click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByLabel("Type what you want to learn").fill(statement);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByText("New to it").click();
+  await page.getByText("60 min a day").click();
+  await page.getByRole("button", { name: "Create my path" }).click();
 }

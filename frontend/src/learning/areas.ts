@@ -8,6 +8,7 @@ import hobbies from "../art/subjects/hobbies.webp";
 import languages from "../art/subjects/languages.webp";
 import money from "../art/subjects/money.webp";
 import technology from "../art/subjects/technology.webp";
+import library from "../art/scenes/library.webp";
 
 /**
  * Categories to browse by, each with a few examples. They never limit what can be learned:
@@ -79,6 +80,8 @@ export const AREAS = {
 export type Category = keyof typeof AREAS;
 export type Area = Category | "other";
 export const CATEGORIES = Object.keys(AREAS) as Category[];
+
+export const pictureOf = (area: Area) => (area === "other" ? library : AREAS[area].picture);
 
 export const isSame = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 

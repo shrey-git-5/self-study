@@ -61,7 +61,7 @@ test("the questions can be left, resumed, finished and edited", async ({ page, r
 
   // The stub always answers with the same path.
   await heading(page, "Python for a first data project");
-  await expect(page.getByText("3 h 15 min in all, at your own pace.")).toBeVisible();
+  await expect(page.getByText("4 h in all, at your own pace.")).toBeVisible();
   await page.getByLabel("Study time").selectOption("60 min a day");
   await page.getByRole("button", { name: "Update dates" }).click();
   await expect(page.getByText("after 4 days")).toBeVisible();
@@ -73,7 +73,7 @@ test("the questions can be left, resumed, finished and edited", async ({ page, r
   await expect(page.getByLabel("What is your course? (optional)")).toHaveValue("B.Sc. Chemistry");
   await page.getByText("Homemaker").click();
   await page.getByRole("button", { name: "Save" }).last().click();
-  await expect(page.getByText("Saved. New paths will use this.")).toBeVisible();
+  await expect(page.getByText("Saved.")).toBeVisible();
   await page.reload();
   await expect(page.getByLabel("Homemaker")).toBeChecked();
 });

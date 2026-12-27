@@ -95,7 +95,7 @@
 
   h1,
   h2 {
-    @apply font-display font-medium tracking-[-0.02em] text-balance;
+    @apply font-display font-semibold tracking-[-0.02em] text-balance;
   }
 
   :focus-visible {
