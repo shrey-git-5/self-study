@@ -1,10 +1,14 @@
 @import "tailwindcss";
 @import "@fontsource-variable/figtree";
 @import "@fontsource-variable/newsreader/opsz.css";
+@import "@fontsource/kalam/400.css";
+@import "@fontsource/kalam/700.css";
 
 @theme {
   --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Newsreader Variable", Georgia, "Times New Roman", serif;
+  /* Notes only, to match their PDF. */
+  --font-hand: "Kalam", "Bradley Hand", cursive;
 
   --color-*: initial;
   --color-white: #fff;
@@ -28,6 +32,8 @@
   --color-honey: #f3e3c6;
   --color-dew: #cfe0d8;
   --color-clay: #ecdccb;
+  /* The highlighter in the notes. */
+  --color-marker: #fbe58a;
   --color-danger: #a8321f;
   --color-danger-strong: #832415;
   --color-danger-surface: #faece6;

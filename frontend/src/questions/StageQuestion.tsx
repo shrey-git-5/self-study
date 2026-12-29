@@ -1,18 +1,26 @@
 import type { LearnerProfile } from "../api/learning";
 import { type Choice, Choices } from "../components/Choices";
 import { Field } from "../components/Field";
+import business from "../art/people/business.webp";
+import homemaker from "../art/people/homemaker.webp";
+import independent from "../art/people/independent.webp";
+import jobSeeker from "../art/people/job-seeker.webp";
+import other from "../art/people/other.webp";
+import professional from "../art/people/professional.webp";
+import retired from "../art/people/retired.webp";
+import student from "../art/people/student.webp";
 
 type Stage = Exclude<LearnerProfile["stage"], "">;
 
 const STAGES: Record<Stage, Choice> = {
-  student: { label: "College student", icon: "cap" },
-  professional: { label: "Working professional", icon: "bag" },
-  business: { label: "Business owner or freelancer", icon: "shop" },
-  job_seeker: { label: "Looking for work", icon: "search" },
-  homemaker: { label: "Homemaker", icon: "home" },
-  retired: { label: "Retired", icon: "cup" },
-  independent: { label: "Learning for myself", icon: "sprout" },
-  other: { label: "Other", icon: "dots" },
+  student: { label: "College student", picture: student },
+  professional: { label: "Working professional", picture: professional },
+  business: { label: "Business owner or freelancer", picture: business },
+  job_seeker: { label: "Looking for work", picture: jobSeeker },
+  homemaker: { label: "Homemaker", picture: homemaker },
+  retired: { label: "Retired", picture: retired },
+  independent: { label: "Learning for myself", picture: independent },
+  other: { label: "Other", picture: other },
 };
 
 const BACKGROUND: Partial<Record<Stage, string>> = {
@@ -41,7 +49,7 @@ export function StageQuestion({ stage, background, error, onChange }: Props) {
         value={stage}
         // A course is not a job title, so the words go when the choice changes.
         onChange={(next) => onChange({ stage: next, background: "" })}
-        columns="sm:grid-cols-2"
+        columns="grid-cols-2 md:grid-cols-4"
       />
       {label && (
         <div className="max-w-xl animate-rise">

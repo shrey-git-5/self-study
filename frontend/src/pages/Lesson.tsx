@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, Navigate, useParams } from "react-router";
+import { Link, Navigate, useParams, useSearchParams } from "react-router";
 
 import { ApiError } from "../api/client";
 import { getPath, isWorking, LESSON_KINDS, type Path, PATH_LEVELS } from "../api/learning";
@@ -47,8 +47,12 @@ function LessonPage({ study, reload }: { study: Study; reload: () => void }) {
   // Saving the place must not start the video again.
   const [place] = useState(progress.position_seconds);
   const [first] = useState(chosen?.youtube_id);
+  // A test result links to a moment of the video that its notes are from.
+  const [search] = useSearchParams();
+  const linkedTo = search.get("video") === chosen?.youtube_id ? Number(search.get("at")) : 0;
   const resumesAt =
-    chosen && chosen.youtube_id === first && place < chosen.seconds - NEARLY_OVER_S ? place : 0;
+    linkedTo ||
+    (chosen && chosen.youtube_id === first && place < chosen.seconds - NEARLY_OVER_S ? place : 0);
 
   useEffect(() => {
     // Records when the lesson was opened, so that the dashboard can offer it again.

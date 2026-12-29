@@ -25,4 +25,10 @@ export function calendarDate(value: string, options: Intl.DateTimeFormatOptions 
   return new Date(`${value}T00:00:00`).toLocaleDateString(undefined, options);
 }
 
+const compact = new Intl.NumberFormat(undefined, { notation: "compact" });
+
+/** A large count in short, such as 1.2M views. */
+export const compactPlural = (count: number, noun: string) =>
+  `${compact.format(count)} ${noun}${count === 1 ? "" : "s"}`;
+
 export const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;

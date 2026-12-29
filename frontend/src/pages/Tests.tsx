@@ -30,8 +30,8 @@ export function Tests() {
         <div className="grid max-w-xl justify-items-start gap-4 rounded-panel border border-line bg-card p-7">
           <h2 className="text-3xl leading-tight">No tests yet</h2>
           <p className="text-lg">
-            Every lesson has a Test tab with five questions. A path has a bigger test, before you
-            start and at the end.
+            Every lesson has a Test tab, with basic, medium and advanced questions. A path has a
+            bigger test, before you start and at the end.
           </p>
           <ButtonLink to="/learning">Go to my learning</ButtonLink>
         </div>

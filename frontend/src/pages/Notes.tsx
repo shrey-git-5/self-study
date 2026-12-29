@@ -2,13 +2,14 @@ import { useCallback, useState } from "react";
 import { Link } from "react-router";
 
 import type { Page as ResultPage } from "../api/auth";
-import { type LessonNotes, listNotes } from "../api/study";
+import { type LessonNotes, listNotes, notesPdf } from "../api/study";
 import { useLoaded } from "../auth/useLoaded";
 import { ButtonLink } from "../components/ButtonLink";
 import { Notice } from "../components/Notice";
 import { Page } from "../components/Page";
 import { Pages } from "../components/Pages";
 import { clock } from "../learning/format";
+import { PdfLinks } from "../study/PdfLinks";
 
 /** Every lesson with a summary or the learner's own notes, last opened first. */
 export function Notes() {
@@ -55,7 +56,10 @@ export function Notes() {
                 ))}
               </ul>
             )}
-            <div>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+              {lesson.summary !== null && (
+                <PdfLinks url={notesPdf(lesson.id)} label="Open the notes (PDF)" />
+              )}
               <ButtonLink variant="secondary" to={`/lessons/${lesson.id}`}>
                 Open the lesson
               </ButtonLink>

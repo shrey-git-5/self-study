@@ -12,19 +12,18 @@ import { useSubmit } from "../auth/useSubmit";
 import { Button } from "../components/Button";
 import { Icon } from "../components/Icon";
 import { Notice } from "../components/Notice";
-import { calendarDate, clock } from "../learning/format";
+import { calendarDate, clock, compactPlural } from "../learning/format";
 
 export const youtubeUrl = ({ youtube_id }: Video) => `https://www.youtube.com/watch?v=${youtube_id}`;
 
 interface RowProps {
   video: Video;
   why?: string;
-  best?: boolean;
   playing?: boolean;
   onWatch: () => Promise<void>;
 }
 
-function VideoRow({ video, why, best, playing, onWatch }: RowProps) {
+function VideoRow({ video, why, playing, onWatch }: RowProps) {
   const watching = useSubmit(onWatch);
   return (
     <li className="grid gap-x-5 gap-y-3 rounded-panel border border-line bg-card p-3 sm:grid-cols-[13rem_1fr]">
@@ -37,14 +36,16 @@ function VideoRow({ video, why, best, playing, onWatch }: RowProps) {
         />
       </div>
       <div className="flex min-w-0 flex-col gap-1.5 max-sm:px-1 max-sm:pb-1 sm:pr-2">
-        {best && (
-          <span className="self-start rounded-md bg-sage px-2.5 py-0.5 text-base font-semibold">
-            Best fit
-          </span>
-        )}
         <h3 className="font-display text-xl leading-snug font-medium">{video.title}</h3>
         <p className="text-base text-muted">
-          {video.channel} · {clock(video.seconds)} · {calendarDate(video.published_on)}
+          {video.channel}
+          {video.subscriber_count !== null && ` · ${compactPlural(video.subscriber_count, "subscriber")}`}
+        </p>
+        <p className="text-base text-muted">
+          {video.view_count !== null && (
+            <span className="font-semibold text-ink">{compactPlural(video.view_count, "view")} · </span>
+          )}
+          {clock(video.seconds)} · {calendarDate(video.published_on)}
         </p>
         {why && (
           <p className="text-base">
@@ -102,7 +103,7 @@ interface Props {
   onChosen: () => void;
 }
 
-/** Suggested videos, best fit first, and a box to look for another or paste a link. */
+/** Suggested videos in the order of the server, and a box to look for another or paste a link. */
 export function VideoChoice({ study, reload, onChosen }: Props) {
   const id = study.lesson.id;
   const [text, setText] = useState("");
@@ -167,12 +168,11 @@ export function VideoChoice({ study, reload, onChosen }: Props) {
         )}
         {!(waiting && !found) && (
           <ol className="grid gap-3.5">
-            {rows.map(({ video, why, is_chosen }, index) => (
+            {rows.map(({ video, why, is_chosen }) => (
               <VideoRow
                 key={video.youtube_id}
                 video={video}
                 why={why}
-                best={index === 0 && Boolean(why)}
                 playing={is_chosen}
                 onWatch={async () => {
                   await chooseVideo(id, video.youtube_id);
@@ -185,7 +185,11 @@ export function VideoChoice({ study, reload, onChosen }: Props) {
         {!found && !waiting && (
           <div className="flex flex-wrap items-center gap-x-5 text-base text-muted">
             {rows.some(({ why }) => why) && (
-              <p>Chosen by AI from titles and descriptions. It has not watched them.</p>
+              <p>
+                Among videos that teach this lesson, the most viewed and those of the biggest
+                channels come first. AI judged from titles and descriptions what they teach. It has
+                not watched them.
+              </p>
             )}
             <Button variant="text" className="text-base" onClick={() => void finding.run()}>
               {rows.length ? "Look for others" : "Look for videos"}
