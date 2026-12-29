@@ -4,6 +4,7 @@ import hashlib
 import re
 from dataclasses import dataclass
 from datetime import date
+from html import unescape
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 from zoneinfo import ZoneInfo
@@ -125,8 +126,8 @@ def _details(item: dict[str, Any], subscribers: dict[str, int]) -> Details:
     snippet = item["snippet"]
     return Details(
         youtube_id=item["id"],
-        title=snippet["title"][:200],
-        channel=snippet["channelTitle"][:200],
+        title=unescape(snippet["title"])[:200],
+        channel=unescape(snippet["channelTitle"])[:200],
         description=snippet.get("description", "")[:500],
         published_on=date.fromisoformat(snippet["publishedAt"][:10]),
         seconds=_seconds(item["contentDetails"].get("duration", "")),

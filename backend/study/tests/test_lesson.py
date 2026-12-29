@@ -11,7 +11,7 @@ from pytest_django import Settings
 from accounts.models import User
 from ai.models import AIUsage, GenerationJob
 from gemini_stub import NOTES, GeminiStub, answer, failure, quiz
-from learning.models import Language, Lesson, Path
+from learning.models import Goal, Language, Lesson, Path
 from learning.tests.test_paths import create_path, send
 from study.handwriting import _Writer, pdf
 from study.models import KnowledgeTest, OwnNote, Question, VideoNotes
@@ -255,6 +255,18 @@ class TestNotes:
         assert writer._clean(text) == f"{word} ₹200 → π"
         assert pdf(notes, text, {(text, point["text"])}).startswith(b"%PDF")
 
+    def test_notes_in_another_language_are_refused(
+        self, client: Client, lesson: int, gemini: GeminiStub
+    ) -> None:
+        with_video(client, lesson)
+        Goal.objects.update(language=Language.HINDI)
+        send(client, "post", f"lessons/{lesson}/notes/")
+        assert study(client, lesson)["jobs"]["notes"]["error_code"] == "invalid_output"
+        part = {"heading": "नाम", "text": "x = 5 लिखने से x नाम 5 को मिलता है।", "at": "0:30"}
+        gemini.replies = [answer({**NOTES, "summary_parts": [part]})]
+        send(client, "post", f"lessons/{lesson}/notes/")
+        assert study(client, lesson)["notes"]["summary_parts"][0]["heading"] == "नाम"
+
     def test_times_after_the_end_are_refused(
         self, client: Client, lesson: int, gemini: GeminiStub
     ) -> None:
@@ -464,7 +476,7 @@ class TestTests:
         assert len(gemini.requests) == 1
 
     @pytest.mark.parametrize(
-        "problem", ["count", "level", "same options", "unknown lesson", "unknown note"]
+        "problem", ["count", "level", "same options", "unknown lesson", "unknown note", "topics"]
     )
     def test_a_faulty_test_is_never_saved(
         self, client: Client, lesson: int, gemini: GeminiStub, problem: str
@@ -472,6 +484,9 @@ class TestTests:
         questions = quiz(3, 1)
         if problem == "count":
             questions.pop()
+        elif problem == "topics":
+            for number, question in enumerate(questions):
+                question["topic"] = f"Topic {number}"
         elif problem == "level":
             questions[0]["level"] = "advanced"
         elif problem == "unknown note":

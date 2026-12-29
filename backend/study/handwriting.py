@@ -217,9 +217,12 @@ class _Writer:
         """Boxes joined by arrows, from top to bottom."""
         width = 110.0
         x = LEFT + (WIDTH - width) / 2
-        for number, step in enumerate(steps):
-            lines = self.wrap(step, width - 10, TEXT_SIZE)
-            # The box, and the arrow before it.
+        boxes = [self.wrap(step, width - 10, TEXT_SIZE) for step in steps]
+        # All on one page if they fit on one, with an arrow before each but the first.
+        rows = sum(len(lines) for lines in boxes) + len(boxes) - 1
+        if rows <= LINES + 1:
+            self.need(rows)
+        for number, lines in enumerate(boxes):
             self.need(len(lines) + (1 if number else 0))
             if number and self.row:
                 self._arrow(x + width / 2)
