@@ -96,7 +96,7 @@ class TestVideos:
     def test_a_ranking_that_fails_keeps_the_order_of_youtube(
         self, client: Client, lesson: int, gemini: GeminiStub
     ) -> None:
-        gemini.replies = [answer({"videos": [{"id": "invented", "teaches": True}]})] * 2
+        gemini.replies = [answer({"videos": [{"id": "invented", "fit": "teaches"}]})] * 2
         send(client, "post", f"lessons/{lesson}/videos/")
         videos = study(client, lesson)["videos"]
         assert [item["video"]["youtube_id"] for item in videos] == ["testvideo01", "testvideo02"]
@@ -105,7 +105,10 @@ class TestVideos:
     def test_only_videos_that_teach_the_lesson_are_shown(
         self, client: Client, lesson: int, gemini: GeminiStub
     ) -> None:
-        verdicts = [{"id": "testvideo02", "teaches": False}, {"id": "testvideo01", "teaches": True}]
+        verdicts = [
+            {"id": "testvideo02", "fit": "off_topic"},
+            {"id": "testvideo01", "fit": "teaches"},
+        ]
         gemini.replies = [answer({"videos": verdicts})]
         send(client, "post", f"lessons/{lesson}/videos/")
         videos = study(client, lesson)["videos"]

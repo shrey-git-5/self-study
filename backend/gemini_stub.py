@@ -244,7 +244,7 @@ class _Handler(BaseHTTPRequestHandler):
         asked, _ = json.JSONDecoder().raw_decode(text)
         if "candidates" in asked:
             videos = [
-                {"id": video["id"], "teaches": True, "why": "It covers the whole lesson."}
+                {"id": video["id"], "fit": "teaches", "why": "It covers the whole lesson."}
                 for video in reversed(asked["candidates"])
             ]
             return answer({"videos": videos})

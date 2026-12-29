@@ -84,10 +84,11 @@ together exceed the limit.
 3. We put them in order: the most viewed, then the one from the biggest channel among the rest, and so
    on in turn. The two numbers are never combined, because YouTube's policy (III.E.4.h) forbids new
    metrics made from its data.
-4. The AI says of each one whether it teaches the lesson, with a reason. The first five that do are
-   shown, with a second video from the same channel only if there are too few channels. Asked for
-   the best ones instead, it passed over well-known channels. It sees titles, channels and
-   descriptions only, and the page says so. Other IDs are refused, and it is not told the numbers.
+4. The AI says of each one how it fits: teaches the lesson, teaches a part of it, or why not. The
+   first five that do are shown, with a second video from the same channel only if there are too few
+   channels. Asked for the best ones instead, it passed over well-known channels. It sees titles,
+   channels and descriptions only, and the page says so. Other IDs are refused, and it is not told
+   the numbers.
 5. If the AI fails, results keep YouTube's order and have no reason.
 
 The daily search quota is counted in PostgreSQL and resets at midnight Pacific time, as YouTube's
