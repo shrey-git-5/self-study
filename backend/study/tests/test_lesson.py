@@ -336,11 +336,9 @@ class TestNotes:
 
     @pytest.mark.parametrize("second", ["खरीदना", "अब भी 買"])
     def test_a_stray_letter_is_asked_about_once(
-        self, user: User, gemini: GeminiStub, second: str
+        self, path: dict[str, Any], gemini: GeminiStub, second: str
     ) -> None:
-        job = GenerationJob.objects.create(
-            user=user, kind=GenerationJob.Kind.VIDEO_NOTES, target_id=1, reserved_usd=0
-        )
+        job = GenerationJob.objects.get()
         texts = ["यह एक 買 है", second]
         gemini.replies = [answer({"lines": [{"number": 1, "text": text}]}) for text in texts]
         new = translated(job, GeminiProvider(), {"summary": "To buy"}, Language.HINDI)
