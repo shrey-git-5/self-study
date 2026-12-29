@@ -11,7 +11,7 @@ from pytest_django import Settings
 from accounts.models import User
 from ai.models import AIUsage, GenerationJob
 from ai.provider import GeminiProvider
-from gemini_stub import HINDI, NOTES, GeminiStub, answer, failure, quiz
+from gemini_stub import HINDI, NOTES, VIDEOS, GeminiStub, answer, failure, quiz
 from learning.languages import strays
 from learning.models import Goal, Language, Lesson, Path
 from learning.tests.test_paths import create_path, send
@@ -123,6 +123,18 @@ class TestVideos:
         send(client, "post", f"lessons/{lesson}/videos/")
         videos = study(client, lesson)["videos"]
         assert [item["video"]["youtube_id"] for item in videos] == ["testvideo01", "testvideo02"]
+
+    def test_a_known_language_is_not_left_to_the_ai(
+        self, client: Client, lesson: int, gemini: GeminiStub, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        names = ["testvideo01", "testvideo02"]
+        verdicts = [{"id": name, "fit": "third_language"} for name in names]
+        gemini.replies = [answer({"videos": verdicts})]
+        monkeypatch.setitem(VIDEOS[0]["snippet"], "defaultAudioLanguage", "en-IN")
+        monkeypatch.delitem(VIDEOS[1]["snippet"], "defaultAudioLanguage", raising=False)
+        send(client, "post", f"lessons/{lesson}/videos/")
+        shown = [item["video"]["youtube_id"] for item in study(client, lesson)["videos"]]
+        assert shown == [VIDEOS[0]["id"]]
 
     def test_one_channel_does_not_fill_the_list(self) -> None:
         videos = [
@@ -538,6 +550,17 @@ class TestTests:
         assert "correct" not in gemini.requests[1]["contents"][0]["parts"][0]["text"]
         levels = [question["level"] for question in KnowledgeTest.objects.get().questions]
         assert levels == ["basic"] * 3 + ["medium"] + ["advanced"] * 3
+
+    def test_questions_with_letters_of_another_script_are_left_out(
+        self, client: Client, lesson: int, gemini: GeminiStub
+    ) -> None:
+        questions = quiz(3, 1)
+        questions[4]["explanation"] = "The Жд rule."
+        gemini.replies = [answer({"questions": questions})]
+        send(client, "post", f"lessons/{lesson}/test/")
+        saved = KnowledgeTest.objects.get().questions
+        assert len(saved) == 8
+        assert "Жд" not in json.dumps(saved, ensure_ascii=False)
 
     def test_a_test_that_loses_a_whole_level_is_not_saved(
         self, client: Client, lesson: int, gemini: GeminiStub

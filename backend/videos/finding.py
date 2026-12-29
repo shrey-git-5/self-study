@@ -190,7 +190,13 @@ def _rank(
     except GenerationFailed:
         # YouTube's own order is still useful, and says nothing about why.
         return [(item.youtube_id, "") for item in candidates[:MAX_PICKS]]
-    why = {video.id: video.why for video in reply.videos if video.fit in FITTING}
+    # The AI also calls videos in English a third language. YouTube's own label is enough.
+    labelled = {item.youtube_id for item in candidates if item.language}
+    why = {
+        video.id: video.why
+        for video in reply.videos
+        if video.fit in FITTING or (video.fit == "third_language" and video.id in labelled)
+    }
     whole = {video.id for video in reply.videos if video.fit == "teaches"}
     matches = popular_first([item for item in candidates if item.youtube_id in why])
     # The first is what most learners will open, so it covers the whole lesson if any does.

@@ -5,7 +5,7 @@ Mailpit.
 
 | Check | Result |
 | --- | --- |
-| Backend tests (`make test`) | 209 passed |
+| Backend tests (`make test`) | 211 passed |
 | Browser tests (`make e2e`), Chromium | 25 passed |
 | Ruff, mypy strict, tsc, oxlint | No problems |
 | Migrations match models | Yes |
@@ -117,6 +117,9 @@ What it showed:
   each one fits. Three runs on the same lesson gave the same five videos.
 - One test marked a wrong sum as right, copied from the notes. A second request now answers every
   question without the key, and those that disagree are left out.
+- With that check, 36 questions in four real tests had no wrong key. Another test on the same short
+  notes mostly repeats itself, and the correct option was too often the longest. The instructions
+  were changed for that last point, but not tried again with the real services.
 - Questions can still be wrong. One linear regression question was poor, and one explanation about
   stock orders named the wrong rule. Learners cannot report a question yet.
 - Text copied out of a Hindi PDF is unreliable, although the page looks right. The PDF's own labels
