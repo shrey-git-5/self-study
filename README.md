@@ -3,8 +3,9 @@
 A self-study portal with a Django backend and a React client. All application logic runs in
 Python; the client is static files.
 
-Built so far: local infrastructure, accounts and authentication, and a security activity log.
-Learning features are not built yet.
+Built so far: accounts and sign-in, learning goals, and AI-generated learning paths that can be
+reviewed, edited and scheduled. Each lesson has YouTube videos, a summary, notes as a
+handwritten-style PDF, answers to questions, and a test that shows what to study next.
 
 ## Requirements
 
@@ -30,18 +31,25 @@ make infra     # PostgreSQL, Redis and Mailpit, on loopback ports
 make migrate
 ```
 
-Then keep these two running, each in its own terminal in this folder:
+On a Mac, one command does all of this from then on. It gets the newest version, prepares it, and opens
+the three servers in Terminal windows of their own:
+
+```sh
+bash scripts/start.sh
+```
+
+Otherwise keep these running, each in its own terminal in this folder:
 
 ```sh
 make backend
 make frontend
+make worker    # generates learning paths
 ```
 
-Open <http://localhost:5173>. Next time, open Docker, then run `make infra` and these two again.
+Open <http://localhost:5173>. Next time without the script, open Docker, then run `make infra` and these three again.
 After pulling changes, run `make setup` and `make migrate` first.
 
-The daily clean-up of old sessions and log entries also needs `make worker` and `make beat`. The
-application works without them for now.
+The daily clean-up of old sessions and log entries also needs `make beat`.
 
 Verification codes and reset links arrive in Mailpit at <http://127.0.0.1:8025>.
 
@@ -63,6 +71,22 @@ The Google button is unavailable until credentials are set.
 4. Add the authorised redirect URI
    `http://localhost:5173/accounts/google/login/callback/`, including the final slash.
 5. Put the client ID and secret in `.env` and restart the backend.
+
+### Gemini and YouTube
+
+Paths, notes, answers and tests need a Gemini API key, and videos need a YouTube one. Without them the
+application says so.
+
+1. Create a key in [Google AI Studio](https://aistudio.google.com/apikey). The free tier is enough
+   to start. Google may use and review what is sent on it, so use test data only.
+2. Put it in `.env` as `GEMINI_API_KEY`.
+3. In [Google Cloud Console](https://console.cloud.google.com/), enable **YouTube Data API v3** and
+   create an API key restricted to it. Put it in `.env` as `YOUTUBE_API_KEY`. It is free, with 100
+   searches a day.
+4. Restart the backend and the worker.
+
+`.env` also sets the model, its prices, and daily limits for each learner and for the server. If you
+set up `.env` before these existed, copy the AI section from `.env.example`.
 
 ### Django admin
 
@@ -87,6 +111,11 @@ so that the browser sends the session cookie.
 | `backend/config` | Settings, routes, Celery |
 | `backend/accounts` | User model, django-allauth customisation |
 | `backend/security` | Authentication activity log and clean-up jobs |
+| `backend/ai` | Gemini client, background jobs, usage and limits |
+| `backend/learning` | Goals, paths, modules, lessons and schedule |
+| `backend/videos` | YouTube search and the videos of a lesson |
+| `backend/study` | Notes, questions and tests |
+| `backend/gemini_stub.py` | Stands in for Gemini and YouTube in automated tests |
 | `frontend/src` | React client |
 | `frontend/e2e` | Playwright tests against the real stack |
 
@@ -107,7 +136,7 @@ cross-origin configuration. Production needs the same arrangement behind one rev
 ```sh
 make lint
 make test      # needs make infra
-make e2e       # needs make infra and make migrate; starts the servers if they are not running
+make e2e       # needs make infra and make migrate; starts its own servers on other ports
 ```
 
 The first `make e2e` on a machine needs `cd frontend && npx playwright install chromium`.

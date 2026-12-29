@@ -39,14 +39,36 @@ export async function submitCredentials(page: Page, email: string, password = PA
 
 export async function submitRegistration(page: Page, email: string, password = PASSWORD) {
   await page.getByLabel("Name").fill("Asha Verma");
+  await page.getByLabel("I am 18 or older").check();
   await submitCredentials(page, email, password);
 }
 
-export async function register(page: Page, request: APIRequestContext) {
+/** Creates an account and stops at the first question. */
+export async function startOnboarding(page: Page, request: APIRequestContext) {
   const email = uniqueEmail();
   await page.goto("/sign-up");
   await submitRegistration(page, email);
   await enterCode(page, await readCode(request, email));
-  await expect(page.getByRole("heading", { name: "Account" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What describes you best?" })).toBeVisible();
   return email;
+}
+
+export async function register(page: Page, request: APIRequestContext) {
+  const email = await startOnboarding(page, request);
+  await page.getByRole("button", { name: "Skip for now" }).click();
+  await expect(page.getByRole("heading", { name: "What are we learning today?" })).toBeVisible();
+  return email;
+}
+
+export const PATH_TITLE = "Python for a first data project";
+
+export async function createPath(page: Page, statement = "Analyse my spending with Python") {
+  await page.goto("/goals/new");
+  await page.getByText("Learn a subject properly").click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByLabel("Type what you want to learn").fill(statement);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByText("New to it").click();
+  await page.getByText("60 min a day").click();
+  await page.getByRole("button", { name: "Create my path" }).click();
 }

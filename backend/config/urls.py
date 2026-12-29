@@ -4,6 +4,7 @@ from django.contrib import admin
 from django.urls import URLPattern, URLResolver, include, path
 from drf_spectacular.views import SpectacularAPIView
 
+from accounts.profile import AdultConfirmationView, ProfileView
 from config.views import HealthView
 
 urlpatterns: list[URLPattern | URLResolver] = [
@@ -12,6 +13,15 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("_allauth/browser/v1/", include("accounts.auth_urls")),
     path("api/v1/health/", HealthView.as_view(), name="health"),
     path("api/v1/account/", include("security.urls")),
+    path("api/v1/account/profile/", ProfileView.as_view(), name="profile"),
+    path(
+        "api/v1/account/adult-confirmation/",
+        AdultConfirmationView.as_view(),
+        name="adult-confirmation",
+    ),
+    path("api/v1/", include("ai.urls")),
+    path("api/v1/", include("learning.urls")),
+    path("api/v1/", include("study.urls")),
 ]
 
 if settings.DEBUG:

@@ -32,8 +32,8 @@ export function ResetPassword() {
         title="This link no longer works"
         intro="Reset links work once and expire after an hour."
       >
-        <p className="text-sm">
-          <Link to="/forgot-password" className="text-accent underline underline-offset-4">
+        <p className="text-base">
+          <Link to="/forgot-password" viewTransition className="text-accent underline underline-offset-4">
             Request a new link
           </Link>
         </p>

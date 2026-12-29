@@ -16,8 +16,8 @@ export function ForgotPassword() {
     setSent(true);
   });
   const backToSignIn = (
-    <p className="text-sm">
-      <Link to="/sign-in" className="text-accent underline underline-offset-4">
+    <p className="text-base">
+      <Link to="/sign-in" viewTransition className="text-accent underline underline-offset-4">
         Back to sign in
       </Link>
     </p>

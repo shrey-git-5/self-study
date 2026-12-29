@@ -6,6 +6,7 @@ startup or leaves protection on.
 """
 
 from datetime import timedelta
+from decimal import Decimal
 from pathlib import Path
 from urllib.parse import quote
 
@@ -44,6 +45,10 @@ INSTALLED_APPS = [
     "allauth.headless",
     "accounts",
     "security",
+    "ai",
+    "learning",
+    "videos",
+    "study",
 ]
 
 MIDDLEWARE = [
@@ -219,6 +224,7 @@ SOCIALACCOUNT_PROVIDERS = {
 }
 
 HEADLESS_ONLY = True
+HEADLESS_ADAPTER = "accounts.adapter.HeadlessAdapter"
 # Cookie sessions only. The "app" client would hand session tokens to the caller.
 HEADLESS_CLIENTS = ["browser"]
 # Absolute, so emailed links never depend on the request's Host header.
@@ -251,7 +257,7 @@ DEFAULT_FROM_EMAIL = env.str("DEFAULT_FROM_EMAIL")
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.SessionAuthentication"],
-    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    "DEFAULT_PERMISSION_CLASSES": ["accounts.permissions.IsAdult"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
     "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.UserRateThrottle"],
@@ -265,16 +271,25 @@ SPECTACULAR_SETTINGS = {
     "TITLE": "Self Study API",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    "ENUM_NAME_OVERRIDES": {
+        "JobStatus": "ai.models.GenerationJob.Status",
+        "PathStatus": "learning.models.Path.Status",
+    },
 }
 
 # --- Background jobs ---
 
 CELERY_BROKER_URL = f"{REDIS_URL}/1"
 CELERY_TASK_IGNORE_RESULT = True
-CELERY_TASK_TIME_LIMIT = 300
+# A separate queue lets the browser tests run beside a normal development worker.
+CELERY_TASK_DEFAULT_QUEUE = env.str("CELERY_QUEUE", default="celery")
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 CELERY_TIMEZONE = "UTC"
 CELERY_BEAT_SCHEDULE = {
+    "refresh-video-details": {
+        "task": "videos.tasks.refresh_details",
+        "schedule": crontab(hour="2", minute="30"),
+    },
     "clear-expired-sessions": {
         "task": "security.tasks.clear_expired_sessions",
         "schedule": crontab(hour="2", minute="0"),
@@ -285,6 +300,27 @@ CELERY_BEAT_SCHEDULE = {
     },
 }
 SECURITY_EVENT_RETENTION = timedelta(days=180)
+
+# --- AI ---
+
+GEMINI_API_KEY = env.str("GEMINI_API_KEY", default="")
+AI_MODEL = env.str("AI_MODEL", default="gemini-3.5-flash-lite")
+# Used while the first is overloaded. It must not cost more, because costs use the prices below.
+AI_FALLBACK_MODEL = env.str("AI_FALLBACK_MODEL", default="gemini-3.1-flash-lite")
+AI_INPUT_USD_PER_MILLION = Decimal(env.str("AI_INPUT_USD_PER_MILLION", default="0.30"))
+AI_OUTPUT_USD_PER_MILLION = Decimal(env.str("AI_OUTPUT_USD_PER_MILLION", default="2.50"))
+AI_DAILY_GENERATIONS_PER_USER = env.int("AI_DAILY_GENERATIONS_PER_USER", default=100)
+AI_DAILY_SPEND_LIMIT_USD = Decimal(env.str("AI_DAILY_SPEND_LIMIT_INR", default="100")) / Decimal(
+    env.str("INR_PER_USD", default="93")
+)
+
+# --- YouTube ---
+
+YOUTUBE_API_KEY = env.str("YOUTUBE_API_KEY", default="")
+# Replaced by a local server in tests.
+YOUTUBE_API_URL = env.str("YOUTUBE_API_URL", default="https://www.googleapis.com/youtube/v3")
+# Google allows 100 searches a day for each project. A few are left for searches made elsewhere.
+YOUTUBE_DAILY_SEARCHES = env.int("YOUTUBE_DAILY_SEARCHES", default=95)
 
 # --- Internationalisation and static files ---
 
@@ -299,4 +335,6 @@ LOGGING = {
     "disable_existing_loggers": False,
     "handlers": {"console": {"class": "logging.StreamHandler"}},
     "root": {"handlers": ["console"], "level": "INFO"},
+    # It reports every step of every font that goes into a PDF.
+    "loggers": {"fontTools": {"level": "WARNING"}},
 }

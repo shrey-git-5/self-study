@@ -21,7 +21,10 @@ test("registering requires the emailed code", async ({ page, request }) => {
   await expect(page).toHaveURL(/\/verify-email$/);
 
   await enterCode(page, await readCode(request, email));
-  await expect(page.getByText(`Asha Verma, ${email}`)).toBeVisible();
+  await expect(page).toHaveURL(/\/welcome$/);
+  await page.goto("/account");
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Asha Verma");
+  await expect(page.getByText(email)).toBeVisible();
   await expect(page.getByText("Account created")).toBeVisible();
 });
 
@@ -46,7 +49,7 @@ test("signing in needs the password and then the code", async ({ page, request }
   await enterCode(page, code === "000000" ? "111111" : "000000");
   await expect(page.getByText("Incorrect code.")).toBeVisible();
   await enterCode(page, code);
-  await expect(page.getByRole("heading", { name: "Account" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What are we learning today?" })).toBeVisible();
 
   const cookies = await page.context().cookies();
   expect(cookies.find((cookie) => cookie.name === "sessionid")?.httpOnly).toBe(true);
@@ -112,14 +115,14 @@ test("a forgotten password can be replaced, once per link", async ({ page, reque
 
 test("another browser can be signed out remotely", async ({ page, request, browser }) => {
   const email = await register(page, request);
-  const context = await browser.newContext({ baseURL: "http://localhost:5173" });
+  const context = await browser.newContext({ baseURL: "http://localhost:5273" });
   const other = await context.newPage();
   await other.goto("/sign-in");
   await submitCredentials(other, email);
   await enterCode(other, await readCode(request, email, 2));
-  await expect(other.getByRole("heading", { name: "Account" })).toBeVisible();
+  await expect(other.getByRole("heading", { name: "What are we learning today?" })).toBeVisible();
 
-  await page.reload();
+  await page.goto("/account");
   await page.getByRole("button", { name: /^Sign out .+ on / }).click();
   await expect(page.getByRole("button", { name: /^Sign out .+ on / })).toHaveCount(0);
   await other.reload();
@@ -138,7 +141,7 @@ test("Google controls say when Google is not configured", async ({ page }) => {
 
 test("a server outage is reported and can be retried", async ({ page }) => {
   await page.route("**/browser/v1/auth/session", (route) => route.abort());
-  await page.goto("/");
+  await page.goto("/learning");
   await expect(page.getByText("The server could not be reached.")).toBeVisible();
   await page.unroute("**/browser/v1/auth/session");
   await page.getByRole("button", { name: "Try again" }).click();

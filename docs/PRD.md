@@ -1,7 +1,7 @@
 # Product requirements
 
-Status: proposed on 27 December 2026, awaiting the owner's review. Accounts and sign-in are built.
-Everything else here describes work to be done.
+Status: proposed on 27 December 2026, approved to build on the same day. Accounts, goals (GO)
+and learning paths (LP) are built. Everything else describes work to be done.
 
 ## Problem and purpose
 
@@ -14,14 +14,14 @@ The first version runs on one Mac for its owner. It is not a public service.
 
 ## Users
 
-- **Learner.** Has a goal and limited daily time. May be a beginner who cannot judge a syllabus.
+- **Learner.** Anyone aged 18 or over: students, working people, homemakers, business owners, retired people. Has something to learn and limited time. May be a beginner who cannot judge a syllabus.
 - **Administrator.** The owner. Reads the security log and usage totals. Cannot see that AI
   output was "good", only what it cost.
 
 ## Main journey
 
 1. Register or sign in.
-2. Describe a goal in a sentence, then confirm level, outcome, time per day, language, target date
+2. Name a topic, then give purpose, level, time per day, language, target date
    and preference for theory or practice.
 3. Review the proposed path. Edit it, regenerate it, or accept it.
 4. Open a module. The application finds suitable videos for its lessons.
@@ -41,12 +41,14 @@ Each requirement has an identifier that tests and pull requests refer to.
 | AC-3 | Codes last 5 minutes, work once, allow 5 attempts per sign-in, and can be resent after 60 seconds |
 | AC-4 | Google sign-in never attaches itself to an existing password account |
 | AC-5 | A person can recover the account, see and end sessions, and see recent security activity |
+| AC-6 | Everyone confirms once that they are 18 or older. Until then no study data is taken and nothing goes to the AI service |
 
 ### Goals and preferences
 
 | ID | Requirement |
 | --- | --- |
-| GO-1 | A learner can write a goal in their own words. The application proposes the subject, level and outcome, and the learner corrects them before anything is generated |
+| GO-0 | A new learner is asked five questions, one to a page: who they are, what they want from this, a category, a topic, and what they know with their daily time. A typed topic skips the fourth. They can go back, skip, and continue later. The stage can be edited in Settings |
+| GO-1 | A learner names any topic, by typing or from suggestions, and gives a purpose, their level, a daily time or flexible, optional details, language, style and an optional end date. The purpose sets the size: one lesson today, a short course or a full path |
 | GO-2 | Daily time, language and learning style are remembered as defaults for the next goal |
 | GO-3 | If the target date cannot be met with the stated daily time, the application says so with the arithmetic and offers a later date or a smaller scope |
 
@@ -60,6 +62,9 @@ Each requirement has an identifier that tests and pull requests refer to.
 | LP-4 | A learner can rename, reorder, add and remove modules and lessons. Reordering that breaks a dependency gives a warning |
 | LP-5 | Regenerating creates a new draft. The current path and its progress remain until the learner accepts the draft |
 | LP-6 | No subject has a built-in curriculum |
+| LP-7 | A path goes from basic to medium to advanced, and the page shows which is which |
+| LP-8 | A path is about the topic as it was typed. What a learner says about themselves never narrows it, and is not sent to the AI |
+| LP-9 | The first path of a goal can be used at once. Only later versions wait to be accepted |
 
 ### Videos
 
@@ -67,8 +72,8 @@ Each requirement has an identifier that tests and pull requests refer to.
 | --- | --- |
 | VI-1 | Every video and playlist comes from a YouTube Data API response. The AI may choose among returned IDs and cannot supply one |
 | VI-2 | Each result shows its thumbnail, title, channel, duration, publication date, language where YouTube gives one, a YouTube link and the reason it was suggested |
-| VI-3 | Filters: level, language, duration, video or playlist, and order |
-| VI-4 | View count is not used to choose a video |
+| VI-3 | A learner can search in their own words or paste a link. Filters and playlists are not built |
+| VI-4 | Only videos that teach the lesson are suggested. Among them, the most viewed and the ones from the biggest channels come first, in turn (changed on 29 December 2026). YouTube's own numbers are shown. No score is made from them |
 | VI-5 | A level shown on a video is labelled as this application's estimate |
 | VI-6 | Removed, private or non-embeddable videos are detected and a replacement is offered |
 
@@ -79,9 +84,12 @@ Each requirement has an identifier that tests and pull requests refer to.
 | WS-1 | Official YouTube player with module navigation, lesson information and progress |
 | WS-2 | The position is saved and the lesson resumes there |
 | WS-3 | The learner marks a lesson complete. Watching alone does not |
-| WS-4 | Notes, quiz, flashcards, exercises and tutor open beside the video, not over it |
+| WS-4 | Summary, notes, questions and the test are always beside the video, not over it |
 
 ### Study tools
+
+Built: ST-1 to ST-4 and ST-7, without choosing to regenerate, a difficulty for each question, or material
+for a video that cannot be analysed. ST-5 and ST-6 are not built.
 
 | ID | Requirement |
 | --- | --- |
@@ -95,6 +103,10 @@ Each requirement has an identifier that tests and pull requests refer to.
 
 ### Progress
 
+Built: completed lessons, the next lesson in order, and test results with the score by level, the weak
+points of that test, and the notes to go over again. PR-2 is not built: a weak point in a result comes
+from one or two questions, so it says what to revise and is not a measure of ability.
+
 | ID | Requirement |
 | --- | --- |
 | PR-1 | Every number is calculated from stored activity. With no activity, the page says so |
@@ -105,15 +117,15 @@ Each requirement has an identifier that tests and pull requests refer to.
 
 | Page | Phase | Page | Phase |
 | --- | --- | --- | --- |
-| Landing | 2 | Learning path details | 3 |
-| Registration | Built | Video workspace | 3 |
-| Sign in | Built | My courses | 3 |
-| Email verification | Built | Explore resources | 3 |
-| Sign-in code | Built | Notes library | 4 |
-| Password recovery | Built | Quiz and practice centre | 4 |
+| Landing | Built | Learning path details | Built |
+| Registration | Built | Video workspace | Built |
+| Sign in | Built | My courses | Built |
+| Email verification | Built | Explore resources | Built |
+| Sign-in code | Built | Notes library | Built |
+| Password recovery | Built | Tests | Built |
 | Profile and settings | 2, extended in 3 | Flashcards | 4 |
-| Onboarding | 3 | Progress analytics | 3, extended in 4 |
-| Dashboard | 3 | Create learning path | 3 |
+| Onboarding | Built | Progress analytics | 3, extended in 4 |
+| Dashboard | Built | Create learning path | Built |
 
 Onboarding and "create learning path" share one form. Onboarding is its first use.
 
@@ -146,17 +158,21 @@ because there are no keys.
 
 ### Estimated AI cost
 
-Estimates at published paid prices, ₹92.89 to the US dollar, and 100 tokens per second of video.
-Tax is not included. The free tier costs nothing, within limits that Google can change.
+Estimates at ₹92.89 to the US dollar and 100 tokens per second of video.
+Tax is not included. The prices,
+$0.30 and $2.50 for each million tokens in and out for Flash-Lite, and $0.75 and $3.75 for Flash, come
+from price comparison sites, because the copy of Google's price page that was available did not list
+these two models. Check them in Google AI Studio before paying. The free tier costs nothing, within limits that Google can change.
 
-| Operation | Assumed tokens in / out | gemini-3.1-flash-lite | gemini-3.5-flash |
+| Operation | Assumed tokens in / out | gemini-3.5-flash-lite | gemini-3.8-flash |
 | --- | --- | --- | --- |
-| Generate a path | 3,000 / 6,000 | ₹0.91 | ₹5.43 |
-| Analyse a 30-minute video once | 180,000 / 4,000 | ₹4.74 | ₹28.42 |
-| Notes, quiz, cards and exercises from the outline | 20,000 / 10,000 | ₹1.86 | ₹11.15 |
-| One tutor answer | 6,000 / 600 | ₹0.22 | ₹1.34 |
+| Generate a path | 3,000 / 6,000 | ₹1.48 | ₹2.30 |
+| Analyse a 30-minute video once | 180,000 / 4,000 | ₹5.94 | ₹13.93 |
+| Notes, quiz, cards and exercises from the outline | 20,000 / 10,000 | ₹2.88 | ₹4.88 |
+| One tutor answer | 6,000 / 600 | ₹0.31 | ₹0.63 |
 
-Which model is good enough is unknown until both are tried on real lessons.
+Flash-Lite is the default. Whether it is good enough is unknown until both are tried on real goals.
+The earlier candidate, gemini-3.1-flash-lite, may be withdrawn from 7 May 2027.
 
 ## Risks to the product itself
 

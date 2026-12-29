@@ -1,5 +1,6 @@
 import re
 from collections.abc import Callable, Iterator
+from threading import Thread
 from typing import Any
 
 import pytest
@@ -8,9 +9,13 @@ from django.conf import settings
 from django.core import mail
 from django.core.cache import cache
 from django.test import Client
+from django.utils import timezone
+from google.genai.types import HttpRetryOptions
 from pytest_django import Settings
 
 from accounts.models import User
+from config.celery import app as celery_app
+from gemini_stub import GeminiStub
 
 AUTH = "/_allauth/browser/v1/auth"
 PASSWORD = "correct-horse-battery-staple"
@@ -30,7 +35,9 @@ def isolated_cache(settings: Settings) -> Iterator[None]:
 @pytest.fixture
 def make_user(db: None) -> Callable[..., User]:
     def make(email: str = "learner@example.com", *, verified: bool = True, **fields: Any) -> User:
-        user = User.objects.create_user(email, PASSWORD, **fields)
+        user = User.objects.create_user(
+            email, PASSWORD, **{"adult_confirmed_at": timezone.now(), **fields}
+        )
         EmailAddress.objects.create(user=user, email=email, verified=verified, primary=True)
         return user
 
@@ -63,3 +70,24 @@ def is_signed_in(client: Client) -> bool:
 
 def session_cookie(client: Client) -> Any:
     return client.cookies[settings.SESSION_COOKIE_NAME]
+
+
+@pytest.fixture
+def gemini(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> Iterator[GeminiStub]:
+    """Point the real Gemini SDK at a local stub and run jobs in the request."""
+    server = GeminiStub()
+    thread = Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01})
+    thread.start()
+    monkeypatch.setenv("GOOGLE_GEMINI_BASE_URL", server.url)
+    # The SDK waits several seconds between attempts.
+    monkeypatch.setattr("ai.provider.GeminiProvider.RETRY", HttpRetryOptions(attempts=1))
+    settings.AI_FALLBACK_MODEL = ""
+    settings.GEMINI_API_KEY = "test-key"
+    settings.YOUTUBE_API_KEY = "test-key"
+    settings.YOUTUBE_API_URL = f"{server.url}/youtube/v3"
+    celery_app.conf.task_always_eager = True
+    yield server
+    celery_app.conf.task_always_eager = False
+    server.shutdown()
+    thread.join()
+    server.server_close()

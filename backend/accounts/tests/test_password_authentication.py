@@ -23,7 +23,7 @@ from conftest import (
 
 pytestmark = pytest.mark.django_db
 CREDENTIALS = {"email": "learner@example.com", "password": PASSWORD}
-REGISTRATION = {**CREDENTIALS, "name": "Asha Verma"}
+REGISTRATION = {**CREDENTIALS, "name": "Asha Verma", "is_adult": True}
 
 
 class TestRegistration:
@@ -41,7 +41,7 @@ class TestRegistration:
         assert User.objects.get().name == "Asha Verma"
 
     def test_name_is_required(self, client: Client) -> None:
-        response = post(client, "signup", CREDENTIALS)
+        response = post(client, "signup", {**CREDENTIALS, "is_adult": True})
         assert response.json()["errors"][0]["param"] == "name"
         assert not User.objects.exists()
 

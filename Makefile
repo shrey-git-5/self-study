@@ -15,7 +15,7 @@ backend:
 	cd backend && uv run python manage.py runserver 127.0.0.1:8000
 
 worker:
-	cd backend && uv run celery -A config worker --loglevel=info
+	cd backend && uv run celery -A config worker --pool=threads --concurrency=4 --loglevel=info
 
 beat:
 	cd backend && uv run celery -A config beat --loglevel=info
