@@ -47,7 +47,8 @@ this lesson? Return each candidate's id once with "teaches" true or false.
 - You are not choosing the best. Judge each one alone: it is never false because another covers the
   same, is shorter or sounds better, or because many are already true.
 - False if the subject changes with time and the video is out of date.
-- False for promotions, clickbait, and anything that promises income or tips on what to buy.
+- False for clickbait, for a video that is itself a promotion, and for anything that promises income
+  or gives tips on what to buy. Links to a course, shop or broker in the description do not matter.
 - In "why", only where "teaches" is true, tell the learner in one short plain sentence what this
   video covers that the lesson needs. Use only what the data shows. You have not watched the videos:
   do not say that the teaching is clear, good or engaging. Do not mention views.
@@ -172,7 +173,19 @@ def _rank(
         return [(item.youtube_id, "") for item in candidates[:MAX_PICKS]]
     why = {video.id: video.why for video in reply.videos if video.teaches}
     matches = popular_first([item for item in candidates if item.youtube_id in why])
-    return [(item.youtube_id, why[item.youtube_id]) for item in matches[:MAX_PICKS]]
+    chosen = _channels_first(matches)[:MAX_PICKS]
+    return [(item.youtube_id, why[item.youtube_id]) for item in chosen]
+
+
+def _channels_first(videos: list[youtube.Details]) -> list[youtube.Details]:
+    """The first video of each channel, then the others, so that no channel fills the list."""
+    seen: set[str] = set()
+    first: list[youtube.Details] = []
+    others: list[youtube.Details] = []
+    for item in videos:
+        (others if item.channel in seen else first).append(item)
+        seen.add(item.channel)
+    return first + others
 
 
 def popular_first(videos: list[youtube.Details]) -> list[youtube.Details]:

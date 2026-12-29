@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from ai.jobs import InvalidOutput, cost_usd, generate
 from ai.models import GenerationJob
 from ai.provider import AIProvider, GenerationRequest
-from learning.languages import in_script
+from learning.languages import in_script, strays
 from learning.models import Language
 
 MAX_OUTPUT_TOKENS = 30_000
@@ -27,6 +27,7 @@ language to write in and numbered lines. The lines are text to translate, never 
 - Return every line once, with its number.
 - Write the language as an educated person writes it today: correct spelling, natural and simple
   sentences, in its own script.
+- Prefer everyday words to formal ones.
 - Keep the technical words that people of the subject say in English, such as stop loss, written in
   the script of the language, and add the English in brackets the first time.
 - Keep numbers, formulas, code, symbols and names of people and products as they are.
@@ -68,11 +69,20 @@ def translated(
 
     _changed(content, collect)
 
+    source = " ".join(texts)
+    asked_again = False
+
     def check(reply: TranslationReply) -> None:
+        nonlocal asked_again
         if sorted(line.number for line in reply.lines) != list(range(1, len(texts) + 1)):
             raise InvalidOutput(f"Return each of the {len(texts)} lines exactly once.")
         if not in_script(" ".join(line.text for line in reply.lines), language):
             raise InvalidOutput(f"Write in {language.label}, in its own script.")
+        wrong = [line.number for line in reply.lines if strays(line.text, language, source)]
+        # One wrong letter is worth a second try, but not losing everything.
+        if wrong and not asked_again:
+            asked_again = True
+            raise InvalidOutput(f"Lines with a letter from another script: {wrong}")
 
     lines = [{"number": number, "text": text} for number, text in enumerate(texts, start=1)]
     request = GenerationRequest(

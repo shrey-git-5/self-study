@@ -87,7 +87,8 @@ def supported_schema(node: Any) -> Any:
 class GeminiProvider:
     REQUEST_TIMEOUT_MS = 100_000
     VIDEO_TIMEOUT_MS = 400_000
-    ATTEMPTS = 3
+    # Gemini is overloaded for a minute or so at times. These wait about 4, 10, 25 and 40 seconds.
+    RETRY = types.HttpRetryOptions(attempts=5, initial_delay=4, exp_base=2.5, max_delay=40)
 
     def generate(self, request: GenerationRequest, schema: type[BaseModel]) -> Reply:
         config = types.GenerateContentConfig(
@@ -103,7 +104,7 @@ class GeminiProvider:
             timeout = self.VIDEO_TIMEOUT_MS
         http_options = types.HttpOptions(
             timeout=timeout,
-            retry_options=types.HttpRetryOptions(attempts=self.ATTEMPTS),
+            retry_options=self.RETRY,
         )
         try:
             with genai.Client(api_key=settings.GEMINI_API_KEY, http_options=http_options) as client:

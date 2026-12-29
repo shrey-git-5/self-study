@@ -10,12 +10,15 @@ from pytest_django import Settings
 
 from accounts.models import User
 from ai.models import AIUsage, GenerationJob
+from ai.provider import GeminiProvider
 from gemini_stub import HINDI, NOTES, GeminiStub, answer, failure, quiz
+from learning.languages import strays
 from learning.models import Goal, Language, Lesson, Path
 from learning.tests.test_paths import create_path, send
 from study.handwriting import _Writer, pdf
 from study.models import KnowledgeTest, OwnNote, Question, VideoNotes
-from videos.finding import _understood, popular_first, refresh_details
+from study.translation import translated
+from videos.finding import _channels_first, _understood, popular_first, refresh_details
 from videos.models import LessonVideo, Video
 from videos.youtube import Details
 
@@ -107,6 +110,13 @@ class TestVideos:
         send(client, "post", f"lessons/{lesson}/videos/")
         videos = study(client, lesson)["videos"]
         assert [item["video"]["youtube_id"] for item in videos] == ["testvideo01"]
+
+    def test_one_channel_does_not_fill_the_list(self) -> None:
+        videos = [
+            Details(name, "", channel, "", date(2026, 1, 1), 600, "", 1, 1)
+            for name, channel in [("a", "One"), ("b", "One"), ("c", "Two"), ("d", "One")]
+        ]
+        assert [item.youtube_id for item in _channels_first(videos)] == ["a", "c", "b", "d"]
 
     @pytest.mark.parametrize(
         ("spoken", "language", "understood"),
@@ -308,6 +318,34 @@ class TestNotes:
             "source": "shown",
         }
         assert notes["outdated"] is False
+
+    @pytest.mark.parametrize(
+        ("text", "language", "found"),
+        [
+            ("एक 買 लिमिट ऑर्डर (buy limit order)", "hi", {"買"}),
+            ("वांछ\u09bfत मूल्य", "hi", {"\u09bf"}),
+            ("चौड़ाई को θ से गुणा करें, 1ª बार, ₹500।", "hi", set()),
+            ("Où est le mot voilé ? Дж", "fr", {"Д", "ж"}),
+            ("یہ ایک جملہ ہے", "ur", set()),
+        ],
+    )
+    def test_letters_of_another_script_are_found(
+        self, text: str, language: str, found: set[str]
+    ) -> None:
+        assert strays(text, language, "Multiply the width by θ.") == found
+
+    @pytest.mark.parametrize("second", ["खरीदना", "अब भी 買"])
+    def test_a_stray_letter_is_asked_about_once(
+        self, user: User, gemini: GeminiStub, second: str
+    ) -> None:
+        job = GenerationJob.objects.create(
+            user=user, kind=GenerationJob.Kind.VIDEO_NOTES, target_id=1, reserved_usd=0
+        )
+        texts = ["यह एक 買 है", second]
+        gemini.replies = [answer({"lines": [{"number": 1, "text": text}]}) for text in texts]
+        new = translated(job, GeminiProvider(), {"summary": "To buy"}, Language.HINDI)
+        assert len(gemini.requests) == 2
+        assert new == {"summary": second}
 
     def test_times_after_the_end_are_refused(
         self, client: Client, lesson: int, gemini: GeminiStub

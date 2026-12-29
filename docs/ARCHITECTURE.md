@@ -51,7 +51,7 @@ Dependencies point one way: `study` uses `videos`, `learning` and `ai`; `videos`
 6. The client polls the job. A few seconds' delay does not justify a WebSocket server.
 
 An invalid reply is retried once, with the validation errors. Network errors and rate limits are
-tried up to three times with increasing delays. A job unfinished after 15 minutes is marked failed
+tried up to five times over about 80 seconds. A job unfinished after 15 minutes is marked failed
 the next time anyone starts or checks one, so a crashed worker cannot leave one pending for ever.
 
 The worker uses threads. Jobs mostly wait for the network, and macOS can crash forked processes that
@@ -85,9 +85,9 @@ together exceed the limit.
    on in turn. The two numbers are never combined, because YouTube's policy (III.E.4.h) forbids new
    metrics made from its data.
 4. The AI says of each one whether it teaches the lesson, with a reason. The first five that do are
-   shown. Asked for the best ones instead, it passed over well-known channels. It sees titles,
-   channels and descriptions only, and the page says so. Other IDs are refused, and it is not told
-   the numbers.
+   shown, with a second video from the same channel only if there are too few channels. Asked for
+   the best ones instead, it passed over well-known channels. It sees titles, channels and
+   descriptions only, and the page says so. Other IDs are refused, and it is not told the numbers.
 5. If the AI fails, results keep YouTube's order and have no reason.
 
 The daily search quota is counted in PostgreSQL and resets at midnight Pacific time, as YouTube's
@@ -97,18 +97,19 @@ for 24 hours. Details are renewed or deleted within 30 days, as YouTube's policy
 ## Notes, questions and tests
 
 Gemini watches the chosen video through its public link and writes a summary and notes with times.
-They are written in English and then translated, because the model garbled Hindi when it had to watch
-and write it at once. Times and order are copied by us, not translated, and a translation in the wrong
-script is refused. The English notes are kept, so every other language costs one short text request.
-Times are asked for as minutes:seconds, which models get right far more often than seconds, and one
-after the end of the video refuses the reply. Answers and tests then work from the saved notes, not
-from the video, which makes them cheap. An answer may only point to the video if there are notes.
+They are written in English and then translated, because the model garbled Hindi when it had to
+watch and write it at once. Times and order are copied by us, not translated, and a translation in
+the wrong script is refused. A letter of a third script is asked about once. The English notes are
+kept, so every other language costs one short text request. Times are asked for as minutes:seconds,
+which models get right far more often than seconds, and one after the end of the video refuses the
+reply. Answers and tests then work from the saved notes, not from the video, which makes them cheap.
+An answer may only point to the video if there are notes.
 
-The options of each test question are shuffled by us, because models favour some positions. Marking is
-ordinary code. Questions are written in
-English and translated like the notes. Each has a level, and names its topic and the numbers of the note points
-that teach it. We copy those points into the question, so a result shows saved notes, never new text.
-The score by level and the weak points are then worked out without AI.
+The options of each test question are shuffled by us, because models favour some positions. Marking
+is ordinary code. Questions are written in English and translated like the notes. Each has a level,
+and names its topic and the numbers of the note points that teach it. We copy those points into the
+question, so a result shows saved notes, never new text. The score by level and the weak points are
+then worked out without AI.
 
 The notes PDF is made with fpdf2 when it is asked for, in 0.1 to 0.5 seconds, and is not stored. Each
 script has a handwriting font in `backend/study/fonts`. Characters that no font holds are left out.

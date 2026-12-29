@@ -1,5 +1,7 @@
 """Checking that a text is in the script of a language."""
 
+import unicodedata
+
 from learning.models import Language
 
 # First and last character of each script. The other languages use Latin letters.
@@ -27,3 +29,22 @@ def in_script(text: str, language: str) -> bool:
         return True
     first, last = script
     return sum(first <= ord(char) <= last for char in letters) >= LEAST_SHARE * len(letters)
+
+
+def strays(text: str, language: str, source: str) -> set[str]:
+    """Letters and marks of other scripts than the language's and Latin that the source lacks.
+
+    The model sometimes slips a Bengali or Chinese character into a Hindi word.
+    """
+    allowed = {"LATIN", "COMBINING"}
+    if script := SCRIPTS.get(Language(language)):
+        # Such as "DEVANAGARI LETTER KA".
+        allowed.add(unicodedata.name(chr(script[0] + 0x15)).split()[0])
+    # Turns forms such as a raised "o" into plain letters.
+    known = set(unicodedata.normalize("NFKC", source))
+    return {
+        char
+        for char in set(unicodedata.normalize("NFKC", text)) - known
+        if unicodedata.category(char)[0] in "LM"
+        and unicodedata.name(char, "UNKNOWN").split()[0] not in allowed
+    }

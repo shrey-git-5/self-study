@@ -10,6 +10,7 @@ from django.core import mail
 from django.core.cache import cache
 from django.test import Client
 from django.utils import timezone
+from google.genai.types import HttpRetryOptions
 from pytest_django import Settings
 
 from accounts.models import User
@@ -78,8 +79,8 @@ def gemini(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> Iterator[Gemi
     thread = Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01})
     thread.start()
     monkeypatch.setenv("GOOGLE_GEMINI_BASE_URL", server.url)
-    # The SDK waits a second or more between attempts.
-    monkeypatch.setattr("ai.provider.GeminiProvider.ATTEMPTS", 1)
+    # The SDK waits several seconds between attempts.
+    monkeypatch.setattr("ai.provider.GeminiProvider.RETRY", HttpRetryOptions(attempts=1))
     settings.GEMINI_API_KEY = "test-key"
     settings.YOUTUBE_API_KEY = "test-key"
     settings.YOUTUBE_API_URL = f"{server.url}/youtube/v3"
