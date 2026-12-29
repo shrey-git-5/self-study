@@ -90,7 +90,7 @@ is running answers with the same job.
 | `GET /lessons/{id}/notes.pdf` | The notes in handwriting on ruled paper. `?download=1` sends it as an attachment |
 | `POST /lessons/{id}/own-notes/`, `DELETE /own-notes/{id}/` | `text`, `at_seconds` |
 | `POST /lessons/{id}/questions/` | **job** `text`. One at a time |
-| `POST /lessons/{id}/test/` | Opens the unfinished test, or starts writing one of nine questions: three basic, three medium, three advanced |
+| `POST /lessons/{id}/test/` | Opens the unfinished test, or starts writing one of up to nine questions: three basic, three medium, three advanced, without those that fail our check of the key |
 | `POST /paths/{id}/tests/` | The same for a whole path, with twelve. `kind` is `start` or `final` |
 | `GET /tests/`, `GET /tests/{id}/` | Finished tests. One test, without its answers until it is submitted |
 | `POST /tests/{id}/answers/` | One option index for each question, or null for "I don't know yet". Marked once. The reply has a `result` |

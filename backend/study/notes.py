@@ -19,7 +19,7 @@ from ai.jobs import (
     highest_cost_usd,
     start_job,
 )
-from ai.models import GenerationJob
+from ai.models import AIUsage, GenerationJob
 from ai.provider import AIProvider, GenerationRequest, VideoInput
 from learning.models import Language, Lesson
 from study import tasks, translation
@@ -147,16 +147,19 @@ def write(job: GenerationJob, provider: AIProvider) -> None:
         content = _watch(job, provider, video)
         if language != Language.ENGLISH:
             # Kept even if the translation fails, so that trying again is quick and cheap.
-            _save(video, Language.ENGLISH, content)
+            _save(job, video, Language.ENGLISH, content)
     if language != Language.ENGLISH:
         content = translation.translated(job, provider, content, Language(language))
     with completing(job):
-        _save(video, language, content)
+        _save(job, video, language, content)
 
 
-def _save(video: Video, language: str, content: dict[str, Any]) -> None:
+def _save(job: GenerationJob, video: Video, language: str, content: dict[str, Any]) -> None:
+    # The second model may have written them.
+    usage = AIUsage.objects.filter(job=job).order_by("pk").last()
+    model = usage.model if usage else settings.AI_MODEL
     VideoNotes.objects.update_or_create(
-        video=video, language=language, defaults={"model": settings.AI_MODEL, **content}
+        video=video, language=language, defaults={"model": model, **content}
     )
 
 

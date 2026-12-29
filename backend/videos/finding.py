@@ -43,8 +43,8 @@ Go through every candidate, in the order given, and return each one's id once wi
 - "teaches": it teaches this lesson, or a wider subject that includes it.
 - "part": it teaches one of the ideas that the lesson covers, such as one of three kinds.
 - "off_topic": it only mentions the lesson, or is about something else.
-- "other_language": its title or description says that it is neither in the learner's language nor
-  in English.
+- "third_language": it is neither in the learner's language nor in English. A video in English is
+  welcome to every learner.
 - "out_of_date": the subject changes with time, and what it teaches is no longer right.
 - "harmful": its title or description promises income or trades that cannot lose, or it tells people
   what to buy or sell.
@@ -76,7 +76,7 @@ class Verdict(BaseModel):
         "teaches",
         "part",
         "off_topic",
-        "other_language",
+        "third_language",
         "out_of_date",
         "harmful",
         "advanced",
@@ -191,9 +191,14 @@ def _rank(
         # YouTube's own order is still useful, and says nothing about why.
         return [(item.youtube_id, "") for item in candidates[:MAX_PICKS]]
     why = {video.id: video.why for video in reply.videos if video.fit in FITTING}
+    whole = {video.id for video in reply.videos if video.fit == "teaches"}
     matches = popular_first([item for item in candidates if item.youtube_id in why])
+    # The first is what most learners will open, so it covers the whole lesson if any does.
+    first = next((item for item in matches if item.youtube_id in whole), None)
+    if first:
+        matches = [first, *(item for item in matches if item != first)]
     chosen = _channels_first(matches)[:MAX_PICKS]
-    return [(item.youtube_id, why[item.youtube_id]) for item in chosen]
+    return [(item.youtube_id, why[item.youtube_id] or "It fits this lesson.") for item in chosen]
 
 
 def _channels_first(videos: list[youtube.Details]) -> list[youtube.Details]:

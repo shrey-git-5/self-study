@@ -114,6 +114,16 @@ class TestVideos:
         videos = study(client, lesson)["videos"]
         assert [item["video"]["youtube_id"] for item in videos] == ["testvideo01"]
 
+    def test_the_first_video_covers_the_whole_lesson(
+        self, client: Client, lesson: int, gemini: GeminiStub
+    ) -> None:
+        # The second has more views.
+        verdicts = [{"id": "testvideo02", "fit": "part"}, {"id": "testvideo01", "fit": "teaches"}]
+        gemini.replies = [answer({"videos": verdicts})]
+        send(client, "post", f"lessons/{lesson}/videos/")
+        videos = study(client, lesson)["videos"]
+        assert [item["video"]["youtube_id"] for item in videos] == ["testvideo01", "testvideo02"]
+
     def test_one_channel_does_not_fill_the_list(self) -> None:
         videos = [
             Details(name, "", channel, "", date(2026, 1, 1), 600, "", 1, 1)
@@ -513,12 +523,42 @@ class TestTests:
         assert highlighted.status_code == 200
         assert len(highlighted.content) > len(plain)
 
+    def test_questions_with_a_wrong_key_are_left_out(
+        self, client: Client, lesson: int, gemini: GeminiStub
+    ) -> None:
+        # The fourth has two right options and the fifth another one than its key.
+        found = {4: [1, 2], 5: [3]}
+        answers = [
+            {"number": number, "working": "Worked out.", "correct": found.get(number, [1])}
+            for number in range(1, 10)
+        ]
+        gemini.replies = [answer({"questions": quiz(3, 1)}), answer({"answers": answers})]
+        send(client, "post", f"lessons/{lesson}/test/")
+        # The check is not told the key.
+        assert "correct" not in gemini.requests[1]["contents"][0]["parts"][0]["text"]
+        levels = [question["level"] for question in KnowledgeTest.objects.get().questions]
+        assert levels == ["basic"] * 3 + ["medium"] + ["advanced"] * 3
+
+    def test_a_test_that_loses_a_whole_level_is_not_saved(
+        self, client: Client, lesson: int, gemini: GeminiStub
+    ) -> None:
+        answers = [
+            {"number": number, "working": "Worked out.", "correct": [1] if number > 3 else []}
+            for number in range(1, 10)
+        ]
+        gemini.replies = [answer({"questions": quiz(3, 1)}), answer({"answers": answers})]
+        test = send(client, "post", f"lessons/{lesson}/test/").json()
+        body = client.get(f"/api/v1/tests/{test['id']}/").json()
+        assert body["job"]["error_code"] == "invalid_output"
+        assert KnowledgeTest.objects.get().questions == []
+
     def test_questions_are_translated_from_english(
         self, client: Client, lesson: int, gemini: GeminiStub
     ) -> None:
         Goal.objects.update(language=Language.HINDI)
         send(client, "post", f"lessons/{lesson}/test/")
-        assert len(gemini.requests) == 2
+        # Written, checked and translated.
+        assert len(gemini.requests) == 3
         first, *others = KnowledgeTest.objects.get().questions
         assert first["topic"] == f"{HINDI}: Whole numbers, basic"
         assert {question["topic"] for question in others[:2]} == {first["topic"]}
@@ -554,7 +594,8 @@ class TestTests:
         assert take("start", [None] * 12)["starting_test"] is None
         final = take("final", [None] * 12)
         assert final["starting_test"]["correct_count"] == 0
-        sent = json.loads(gemini.requests[-1]["contents"][0]["parts"][0]["text"])
+        # The last request checked the answers.
+        sent = json.loads(gemini.requests[-2]["contents"][0]["parts"][0]["text"])
         assert len(sent["already_asked"]) == 12
         assert [item["level"] for item in sent["lessons"]] == [
             "Basic",
@@ -568,7 +609,8 @@ class TestTests:
     ) -> None:
         first = send(client, "post", f"lessons/{lesson}/test/").json()
         assert send(client, "post", f"lessons/{lesson}/test/").json()["id"] == first["id"]
-        assert len(gemini.requests) == 1
+        # Written and checked once.
+        assert len(gemini.requests) == 2
 
     @pytest.mark.parametrize(
         "problem", ["count", "level", "same options", "unknown lesson", "unknown note", "topics"]

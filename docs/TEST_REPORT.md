@@ -5,7 +5,7 @@ Mailpit.
 
 | Check | Result |
 | --- | --- |
-| Backend tests (`make test`) | 206 passed |
+| Backend tests (`make test`) | 209 passed |
 | Browser tests (`make e2e`), Chromium | 25 passed |
 | Ruff, mypy strict, tsc, oxlint | No problems |
 | Migrations match models | Yes |
@@ -73,6 +73,7 @@ Gemini and YouTube were replaced by the same local server, and YouTube's player 
 | Popular videos come first, and each teaches the lesson | Backend tests on the order, refused videos, third languages and channels |
 | Notes and questions are translated from English | Backend tests, including replies in the wrong language or with letters of another script |
 | The PDF has letters for all 16 languages | Backend test for each language |
+| A question whose key fails the check is left out | Backend tests |
 | Tests have three levels, and the result names weak topics with points from the saved notes | Backend tests and a browser test |
 | One learner cannot reach another's lesson, notes or tests | 15 method and address pairs |
 
@@ -114,6 +115,8 @@ What it showed:
   hour. A second model is now asked when that happens.
 - Asked for yes or no, the AI refused popular videos that teach part of a lesson. It now says how
   each one fits. Three runs on the same lesson gave the same five videos.
+- One test marked a wrong sum as right, copied from the notes. A second request now answers every
+  question without the key, and those that disagree are left out.
 - Questions can still be wrong. One linear regression question was poor, and one explanation about
   stock orders named the wrong rule. Learners cannot report a question yet.
 - Text copied out of a Hindi PDF is unreliable, although the page looks right. The PDF's own labels

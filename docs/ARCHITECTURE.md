@@ -107,6 +107,9 @@ which models get right far more often than seconds, and one after the end of the
 reply. Answers and tests then work from the saved notes, not from the video, which makes them cheap.
 An answer may only point to the video if there are notes.
 
+A second request answers each new question without seeing the key. A question is left out if the two
+disagree or more than one option is right, so a test can have fewer than nine.
+
 The options of each test question are shuffled by us, because models favour some positions. Marking
 is ordinary code. Questions are written in English and translated like the notes. Each has a level,
 and names its topic and the numbers of the note points that teach it. We copy those points into the

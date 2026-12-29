@@ -265,6 +265,13 @@ class _Handler(BaseHTTPRequestHandler):
                     "times": ["1:15"] if has_notes else [],
                 }
             )
+        if "questions_to_check" in asked:
+            # The first option is right in all of `quiz`.
+            answers = [
+                {"number": question["number"], "working": "A whole number.", "correct": [1]}
+                for question in asked["questions_to_check"]
+            ]
+            return answer({"answers": answers})
         if "questions_per_level" in asked:
             count = asked["questions_per_level"]
             has_notes = asked["notes"] is not None
