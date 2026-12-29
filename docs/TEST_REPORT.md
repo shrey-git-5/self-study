@@ -5,7 +5,7 @@ Mailpit.
 
 | Check | Result |
 | --- | --- |
-| Backend tests (`make test`) | 205 passed |
+| Backend tests (`make test`) | 206 passed |
 | Browser tests (`make e2e`), Chromium | 25 passed |
 | Ruff, mypy strict, tsc, oxlint | No problems |
 | Migrations match models | Yes |
@@ -110,8 +110,10 @@ What it showed:
 - Asked to choose the best videos, the AI passed over well-known channels. It is now asked about each one.
 - Hindi written straight from a video was garbled, and a Hindi test ran out of room twice. Both are
   now written in English and translated.
-- Gemini was overloaded several times, and three quick tries were not enough. There are now five over
-  about 80 seconds.
+- `gemini-3.5-flash-lite` refused ten requests in a row for notes as overloaded, over about half an
+  hour. A second model is now asked when that happens.
+- Asked for yes or no, the AI refused popular videos that teach part of a lesson. It now says how
+  each one fits. Three runs on the same lesson gave the same five videos.
 - Questions can still be wrong. One linear regression question was poor, and one explanation about
   stock orders named the wrong rule. Learners cannot report a question yet.
 - Text copied out of a Hindi PDF is unreliable, although the page looks right. The PDF's own labels

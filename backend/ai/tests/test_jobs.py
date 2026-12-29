@@ -67,6 +67,16 @@ def test_service_errors_fail_the_job_and_release_the_money(
     assert client.get("/api/v1/account/usage/").json()["used_today"] == 0
 
 
+def test_another_model_answers_while_the_first_is_overloaded(
+    client: Client, goal: Goal, gemini: GeminiStub, settings: Settings
+) -> None:
+    settings.AI_FALLBACK_MODEL = "other-model"
+    gemini.replies = [failure(503)]
+    generate(client, goal)
+    assert GenerationJob.objects.get().status == "succeeded"
+    assert AIUsage.objects.get().model == "other-model"
+
+
 def test_an_unreachable_service_fails_the_job(
     client: Client, goal: Goal, gemini: GeminiStub, monkeypatch: pytest.MonkeyPatch
 ) -> None:

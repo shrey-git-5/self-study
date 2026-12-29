@@ -81,6 +81,7 @@ def gemini(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> Iterator[Gemi
     monkeypatch.setenv("GOOGLE_GEMINI_BASE_URL", server.url)
     # The SDK waits several seconds between attempts.
     monkeypatch.setattr("ai.provider.GeminiProvider.RETRY", HttpRetryOptions(attempts=1))
+    settings.AI_FALLBACK_MODEL = ""
     settings.GEMINI_API_KEY = "test-key"
     settings.YOUTUBE_API_KEY = "test-key"
     settings.YOUTUBE_API_URL = f"{server.url}/youtube/v3"

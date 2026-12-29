@@ -1,5 +1,6 @@
 """The boundary to the AI service. Nothing else imports the Gemini SDK."""
 
+import logging
 from dataclasses import dataclass
 from typing import Any, ClassVar, Protocol
 
@@ -8,6 +9,8 @@ from django.conf import settings
 from google import genai
 from google.genai import errors, types
 from pydantic import BaseModel
+
+logger = logging.getLogger(__name__)
 
 
 class ProviderUnavailable(Exception):
@@ -87,10 +90,22 @@ def supported_schema(node: Any) -> Any:
 class GeminiProvider:
     REQUEST_TIMEOUT_MS = 100_000
     VIDEO_TIMEOUT_MS = 400_000
-    # Gemini is overloaded for a minute or so at times. These wait about 4, 10, 25 and 40 seconds.
-    RETRY = types.HttpRetryOptions(attempts=5, initial_delay=4, exp_base=2.5, max_delay=40)
+    # For each model. These wait about 4 and 10 seconds.
+    RETRY = types.HttpRetryOptions(attempts=3, initial_delay=4, exp_base=2.5, max_delay=40)
 
     def generate(self, request: GenerationRequest, schema: type[BaseModel]) -> Reply:
+        try:
+            return self._ask(settings.AI_MODEL, request, schema)
+        except ProviderUnavailable as error:
+            # One model can be overloaded for an hour while another still answers.
+            if not settings.AI_FALLBACK_MODEL:
+                raise
+            logger.warning(
+                "%s is unavailable (%s), trying the other model", settings.AI_MODEL, error
+            )
+            return self._ask(settings.AI_FALLBACK_MODEL, request, schema)
+
+    def _ask(self, model: str, request: GenerationRequest, schema: type[BaseModel]) -> Reply:
         config = types.GenerateContentConfig(
             system_instruction=request.instructions,
             max_output_tokens=request.max_output_tokens,
@@ -109,7 +124,7 @@ class GeminiProvider:
         try:
             with genai.Client(api_key=settings.GEMINI_API_KEY, http_options=http_options) as client:
                 response = client.models.generate_content(
-                    model=settings.AI_MODEL,
+                    model=model,
                     contents=[types.Content(role="user", parts=parts)],
                     config=config,
                 )
@@ -123,7 +138,7 @@ class GeminiProvider:
         usage = response.usage_metadata or types.GenerateContentResponseUsageMetadata()
         return Reply(
             text=response.text or "",
-            model=settings.AI_MODEL,
+            model=model,
             input_tokens=usage.prompt_token_count or 0,
             # Thinking is billed as output.
             output_tokens=(usage.candidates_token_count or 0) + (usage.thoughts_token_count or 0),

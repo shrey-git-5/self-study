@@ -51,7 +51,8 @@ Dependencies point one way: `study` uses `videos`, `learning` and `ai`; `videos`
 6. The client polls the job. A few seconds' delay does not justify a WebSocket server.
 
 An invalid reply is retried once, with the validation errors. Network errors and rate limits are
-tried up to five times over about 80 seconds. A job unfinished after 15 minutes is marked failed
+tried three times over about 15 seconds, and then with `AI_FALLBACK_MODEL`, because one model can be
+overloaded for an hour while another answers. Costs use the first model's prices. A job unfinished after 15 minutes is marked failed
 the next time anyone starts or checks one, so a crashed worker cannot leave one pending for ever.
 
 The worker uses threads. Jobs mostly wait for the network, and macOS can crash forked processes that

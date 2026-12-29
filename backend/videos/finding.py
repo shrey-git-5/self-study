@@ -46,7 +46,10 @@ Go through every candidate, in the order given, and return each one's id once wi
 - "other_language": its title or description says that it is neither in the learner's language nor
   in English.
 - "out_of_date": the subject changes with time, and what it teaches is no longer right.
-- "harmful": it promises income, or tells people what to buy or sell.
+- "harmful": its title or description promises income or trades that cannot lose, or it tells people
+  what to buy or sell.
+- "advanced": it needs knowledge that a learner at this level does not have, or teaches something
+  riskier or harder than the lesson.
 - "advert": it only presents a product or course, and teaches nothing. A company, broker, bank or
   school that explains a subject on its own channel is not an advert. Links, offers and sign-ups in
   a description do not matter: judge by the title and what is taught.
@@ -70,7 +73,14 @@ class Verdict(BaseModel):
     model_config = ConfigDict(extra="forbid")
     id: str
     fit: Literal[
-        "teaches", "part", "off_topic", "other_language", "out_of_date", "harmful", "advert"
+        "teaches",
+        "part",
+        "off_topic",
+        "other_language",
+        "out_of_date",
+        "harmful",
+        "advanced",
+        "advert",
     ]
     why: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = ""
 

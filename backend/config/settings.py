@@ -305,6 +305,8 @@ SECURITY_EVENT_RETENTION = timedelta(days=180)
 
 GEMINI_API_KEY = env.str("GEMINI_API_KEY", default="")
 AI_MODEL = env.str("AI_MODEL", default="gemini-3.5-flash-lite")
+# Used while the first is overloaded. It must not cost more, because costs use the prices below.
+AI_FALLBACK_MODEL = env.str("AI_FALLBACK_MODEL", default="gemini-3.1-flash-lite")
 AI_INPUT_USD_PER_MILLION = Decimal(env.str("AI_INPUT_USD_PER_MILLION", default="0.30"))
 AI_OUTPUT_USD_PER_MILLION = Decimal(env.str("AI_OUTPUT_USD_PER_MILLION", default="2.50"))
 AI_DAILY_GENERATIONS_PER_USER = env.int("AI_DAILY_GENERATIONS_PER_USER", default=100)
