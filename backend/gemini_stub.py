@@ -85,6 +85,7 @@ VIDEOS: list[dict[str, Any]] = [
         "id": f"{ID_START}{number:02}",
         "snippet": {
             "title": title,
+            "channelId": f"channel{number}",
             "channelTitle": "Test Channel",
             "description": "Made up for automated tests.",
             "publishedAt": "2026-05-04T10:00:00Z",
@@ -92,14 +93,15 @@ VIDEOS: list[dict[str, Any]] = [
         },
         "contentDetails": {"duration": duration},
         "status": {"embeddable": embeddable},
+        "statistics": {"viewCount": str(views)},
     }
-    for number, (title, duration, embeddable) in enumerate(
+    for number, (title, duration, embeddable, views) in enumerate(
         [
-            ("Python variables in one lesson", "PT10M5S", True),
-            ("Types, step by step", "PT18M", True),
-            ("Cannot be embedded", "PT12M", False),
-            ("Too short to teach anything", "PT45S", True),
-            ("A whole course", "PT2H", True),
+            ("Python variables in one lesson", "PT10M5S", True, 1_200),
+            ("Types, step by step", "PT18M", True, 250_000),
+            ("Cannot be embedded", "PT12M", False, 9_000_000),
+            ("Too short to teach anything", "PT45S", True, 5_000),
+            ("A whole course", "PT2H", True, 7_000_000),
         ],
         start=1,
     )
@@ -124,6 +126,20 @@ def answer(value: object) -> tuple[int, dict[str, Any]]:
 NOTES: dict[str, Any] = {
     "could_watch": True,
     "summary": "How Python names values, and which kinds of values there are.",
+    "summary_parts": [
+        {
+            "heading": "Giving a value a name",
+            "text": "The teacher writes x = 5 and explains that x is now a name for the number 5. "
+            "Writing x = 6 later moves the name to another value.",
+            "at": "0:30",
+        },
+        {
+            "heading": "Asking for the type",
+            "text": "Then type(x) is run, and Python answers int. The lesson ends with a text and "
+            "a decimal number, which answer str and float.",
+            "at": "3:00",
+        },
+    ],
     "key_points": [{"text": "A name can point to a new value later.", "at": "1:15"}],
     "sections": [
         {
@@ -132,22 +148,30 @@ NOTES: dict[str, Any] = {
                 {"text": "x = 5 gives the name x to the number 5.", "at": "0:40", "source": "both"},
                 {"text": "type(x) shows the kind of value.", "at": "3:02", "source": "shown"},
             ],
+            "steps": ["Write a name", "Write an equals sign", "Write the value"],
         }
     ],
+    "terms": [{"term": "type", "meaning": "The kind of a value.", "at": "3:02"}],
     "unclear": [],
 }
 
 
-def quiz(count: int, lessons: int) -> list[dict[str, Any]]:
+def quiz(per_level: int, lessons: int, has_notes: bool = False) -> list[dict[str, Any]]:
     return [
         {
+            "level": level,
+            "topic": f"Whole numbers, {level}",
             "prompt": f"Question {number}: what does type(5) return?",
             "options": ["int", "str", "float", "list"],
             "correct": 1,
             "explanation": "5 is a whole number, which Python calls int.",
+            "study": "Go over what type() returns.",
             "lesson": (number - 1) % lessons + 1,
+            "notes": [2] if has_notes else [],
         }
-        for number in range(1, count + 1)
+        for number, level in enumerate(
+            [level for level in ("basic", "medium", "advanced") for _ in range(per_level)], start=1
+        )
     ]
 
 
@@ -183,6 +207,22 @@ class _Handler(BaseHTTPRequestHandler):
                 self._send(403, {"error": error})
                 return
             self._send(200, {"items": [{"id": {"videoId": video["id"]}} for video in VIDEOS]})
+        elif url.path == "/youtube/v3/channels":
+            # The second channel hides its subscribers.
+            self._send(
+                200,
+                {
+                    "items": [
+                        {
+                            "id": channel,
+                            "statistics": {"hiddenSubscriberCount": True}
+                            if channel == "channel2"
+                            else {"subscriberCount": "48000", "hiddenSubscriberCount": False},
+                        }
+                        for channel in query["id"][0].split(",")
+                    ]
+                },
+            )
         elif url.path == "/youtube/v3/videos":
             ids = query["id"][0].split(",")
             self._send(200, {"items": [video for video in VIDEOS if video["id"] in ids]})
@@ -215,8 +255,10 @@ class _Handler(BaseHTTPRequestHandler):
                     "times": ["1:15"] if has_notes else [],
                 }
             )
-        if "number_of_questions" in asked:
-            return answer({"questions": quiz(asked["number_of_questions"], len(asked["lessons"]))})
+        if "questions_per_level" in asked:
+            count = asked["questions_per_level"]
+            has_notes = asked["notes"] is not None
+            return answer({"questions": quiz(count, len(asked["lessons"]), has_notes)})
         if "nonsense" in asked["topic"]:
             return answer({"path": None})
         return answer({"path": PATH})

@@ -17,6 +17,8 @@ class VideoSerializer(serializers.ModelSerializer[Video]):
             "channel",
             "published_on",
             "seconds",
+            "view_count",
+            "subscriber_count",
         ]
 
 
@@ -31,7 +33,15 @@ class LessonVideoSerializer(serializers.ModelSerializer[LessonVideo]):
 class VideoNotesSerializer(serializers.ModelSerializer[VideoNotes]):
     class Meta:
         model = VideoNotes
-        fields: ClassVar[list[str]] = ["summary", "key_points", "sections", "unclear"]
+        fields: ClassVar[list[str]] = [
+            "summary",
+            "summary_parts",
+            "key_points",
+            "terms",
+            "sections",
+            "unclear",
+            "outdated",
+        ]
 
 
 class OwnNoteSerializer(serializers.ModelSerializer[OwnNote]):
@@ -82,10 +92,15 @@ class KnowledgeTestSerializer(serializers.ModelSerializer[KnowledgeTest]):
         ]
 
     def get_questions(self, test: KnowledgeTest) -> list[dict[str, Any]]:
+        # Tests written before levels existed have neither a level nor a topic.
         if test.submitted_at:
-            return list(test.questions)
+            sent = ("prompt", "options", "correct", "explanation", "lesson_id", "lesson_title")
+            return [
+                {key: question.get(key) for key in (*sent, "level", "topic")}
+                for question in test.questions
+            ]
         return [
-            {"prompt": question["prompt"], "options": question["options"]}
+            {key: question.get(key) for key in ("prompt", "options", "level")}
             for question in test.questions
         ]
 

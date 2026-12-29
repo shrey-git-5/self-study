@@ -83,14 +83,21 @@ is running answers with the same job.
 | --- | --- |
 | `GET /lessons/{id}/study/` | Everything on the lesson page, with the state of each job. The page polls only this |
 | `PUT /lessons/{id}/progress/` | `position_seconds`, `completed`. An empty body records that the lesson was opened |
-| `POST /lessons/{id}/videos/` | **job** Finds up to five videos, best fit first |
+| `POST /lessons/{id}/videos/` | **job** Finds up to five videos that teach the lesson, the most viewed and the ones from the biggest channels in turn. Each has `view_count` and `subscriber_count`, null when hidden |
 | `GET /lessons/{id}/videos/search/?q=` | The learner's own search or a pasted link, in YouTube's order, without AI |
 | `PUT /lessons/{id}/video/` | `youtube_id` of a video found before |
-| `POST /lessons/{id}/notes/` | **job** Summary and notes of the chosen video, up to 40 minutes long. `200` if they exist |
+| `POST /lessons/{id}/notes/` | **job** Summary and notes of the chosen video, up to 40 minutes long. `200` if they exist and are not `outdated` |
+| `GET /lessons/{id}/notes.pdf` | The notes in handwriting on ruled paper. `?download=1` sends it as an attachment |
 | `POST /lessons/{id}/own-notes/`, `DELETE /own-notes/{id}/` | `text`, `at_seconds` |
 | `POST /lessons/{id}/questions/` | **job** `text`. One at a time |
-| `POST /lessons/{id}/test/` | Opens the unfinished test, or starts writing one of five questions |
-| `POST /paths/{id}/tests/` | The same for a whole path, with ten. `kind` is `start` or `final` |
+| `POST /lessons/{id}/test/` | Opens the unfinished test, or starts writing one of nine questions: three basic, three medium, three advanced |
+| `POST /paths/{id}/tests/` | The same for a whole path, with twelve. `kind` is `start` or `final` |
 | `GET /tests/`, `GET /tests/{id}/` | Finished tests. One test, without its answers until it is submitted |
-| `POST /tests/{id}/answers/` | One option index for each question, or null for "I don't know yet". Marked once |
+| `POST /tests/{id}/answers/` | One option index for each question, or null for "I don't know yet". Marked once. The reply has a `result` |
+| `GET /tests/{id}/notes.pdf` | The same notes, with what a submitted lesson test showed to be weak highlighted |
 | `GET /notes/` | Lessons with a summary or the learner's own notes |
+
+`result` is null until a test is submitted. Then it has `correct`, `total`, `levels` (`level`, `correct`,
+`total`), `weak_points` (`topic`, `study`, `level`, `questions` as positions from 0, `lesson_id`,
+`lesson_title`, `notes`), `youtube_id` and `has_notes_pdf`. The notes in a weak point are copies of
+saved points, never new text. Tests written before levels existed have an empty `levels`.

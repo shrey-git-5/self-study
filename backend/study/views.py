@@ -1,11 +1,14 @@
 from typing import Any
 
 from django.db.models import Exists, OuterRef, QuerySet, Subquery
+from django.http import HttpResponse
 from django.utils import timezone
+from django.utils.http import content_disposition_header
+from django.utils.text import slugify
 from drf_spectacular.types import OpenApiTypes
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.generics import DestroyAPIView, GenericAPIView, ListAPIView, RetrieveAPIView
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -17,7 +20,7 @@ from ai.provider import VideoInput
 from ai.serializers import GenerationJobSerializer
 from learning.models import Lesson, LessonProgress, Path
 from learning.views import EDITABLE
-from study import asking, notes, testing
+from study import asking, handwriting, notes, testing
 from study.models import KnowledgeTest, OwnNote, Question, VideoNotes
 from study.serializers import (
     AnswersSerializer,
@@ -208,10 +211,36 @@ class LessonNotesView(_LessonMixin):
             raise ValidationError(
                 {"detail": f"Summary and notes work for videos of up to {minutes} minutes."}
             )
-        if notes.notes_for(lesson, video):
+        found = notes.notes_for(lesson, video)
+        if found and not found.outdated:
             # Another learner's request, or an earlier one, already made them.
             return Response(None)
         return _accepted(notes.start(lesson, video))
+
+
+def _pdf(request: Request, content: bytes, title: str) -> HttpResponse:
+    name = f"{slugify(title, allow_unicode=True) or 'lesson'}-notes.pdf"
+    return HttpResponse(
+        content,
+        content_type="application/pdf",
+        headers={
+            "Content-Disposition": content_disposition_header("download" in request.GET, name),
+            "Cache-Control": "private, no-store",
+        },
+    )
+
+
+class LessonNotesPdfView(_LessonMixin):
+    @extend_schema(
+        parameters=[OpenApiParameter("download", bool)],
+        responses={(200, "application/pdf"): OpenApiTypes.BINARY},
+    )
+    def get(self, request: Request, pk: int) -> HttpResponse:
+        lesson = self.get_object()
+        found = notes.notes_for(lesson, chosen_video(lesson))
+        if not found:
+            raise NotFound
+        return _pdf(request, handwriting.pdf(found, lesson.title), lesson.title)
 
 
 class LessonOwnNotesView(_LessonMixin):
@@ -299,7 +328,7 @@ class _TestMixin(GenericAPIView[KnowledgeTest]):
 
     def get_queryset(self) -> QuerySet[KnowledgeTest]:
         return KnowledgeTest.objects.filter(user=self.request.user.pk).select_related(
-            "path", "lesson"
+            "path__goal", "lesson__module__path__goal", "video"
         )
 
 
@@ -333,6 +362,27 @@ class TestAnswersView(_TestMixin):
         return _test_response(self.get_object(), None)
 
 
+class TestNotesPdfView(_TestMixin):
+    """The lesson's notes, with what this test showed to be weak highlighted."""
+
+    @extend_schema(
+        parameters=[OpenApiParameter("download", bool)],
+        responses={(200, "application/pdf"): OpenApiTypes.BINARY},
+    )
+    def get(self, request: Request, pk: int) -> HttpResponse:
+        test = self.get_object()
+        found = testing.notes_of(test) if test.submitted_at else None
+        if not test.lesson or not found:
+            raise NotFound
+        weak = {
+            (note["heading"], note["text"])
+            for point in testing.weak_points(test)
+            for note in point["notes"]
+        }
+        content = handwriting.pdf(found, test.lesson.title, weak)
+        return _pdf(request, content, test.lesson.title)
+
+
 def _test_response(test: KnowledgeTest, job: GenerationJob | None) -> Response:
     before = None
     if test.kind == KnowledgeTest.Kind.FINAL and test.submitted_at:
@@ -346,6 +396,7 @@ def _test_response(test: KnowledgeTest, job: GenerationJob | None) -> Response:
     return Response(
         {
             **KnowledgeTestSerializer(test).data,
+            "result": testing.result(test) if test.submitted_at else None,
             "job": _job(job),
             "starting_test": TestSummarySerializer(before).data if before else None,
         }

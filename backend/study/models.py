@@ -18,8 +18,11 @@ class VideoNotes(models.Model):
     language = models.CharField(max_length=8, choices=Language)
     model = models.CharField(max_length=100)
     summary = models.TextField()
+    # The video retold from start to finish. Empty in notes written before this existed.
+    summary_parts = models.JSONField(default=list)
     # Lists checked by `study.notes` before they are saved. Times are seconds into the video.
     key_points = models.JSONField()
+    terms = models.JSONField(default=list)
     sections = models.JSONField()
     unclear = models.JSONField(default=list)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -32,6 +35,10 @@ class VideoNotes(models.Model):
 
     def __str__(self) -> str:
         return f"Notes of {self.video}"
+
+    @property
+    def outdated(self) -> bool:
+        return not self.summary_parts
 
 
 class OwnNote(models.Model):
@@ -87,6 +94,8 @@ class KnowledgeTest(models.Model):
     path = models.ForeignKey(Path, on_delete=models.CASCADE, related_name="tests")
     lesson = models.ForeignKey(Lesson, null=True, on_delete=models.CASCADE, related_name="tests")
     kind = models.CharField(max_length=16, choices=Kind)
+    # The video whose notes the questions came from, if there were notes.
+    video = models.ForeignKey(Video, null=True, on_delete=models.SET_NULL, related_name="+")
     # Checked by `study.testing` before they are saved. They hold the correct answers, which are
     # only sent after the test is submitted.
     questions = models.JSONField(default=list)

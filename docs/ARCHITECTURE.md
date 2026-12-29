@@ -78,11 +78,15 @@ together exceed the limit.
 ## Finding videos
 
 1. Opening a lesson for the first time starts one search. The AI wrote the query with the path.
-2. `search.list` returns results that can be embedded; `videos.list` adds their length and language.
+2. `search.list` returns results that can be embedded; `videos.list` adds their length, language and views, and
+   `channels.list` the subscribers of their channels.
    Those under 3 minutes or over an hour are left out of suggestions.
-3. The AI returns up to five by ID, best fit first, with a reason. It sees titles, channels and
-   descriptions only, and the page says so. Other IDs are refused.
-4. If the AI fails, results keep YouTube's order and have no reason.
+3. The AI returns up to twelve that teach the lesson, by ID, with a reason. It sees titles, channels
+   and descriptions only, and the page says so. Other IDs are refused. It is not told the numbers.
+4. Five of those are kept: the most viewed, then the one from the biggest channel among the rest, and
+   so on in turn. The two numbers are never combined, because YouTube's policy (III.E.4.h) forbids new
+   metrics made from its data.
+5. If the AI fails, results keep YouTube's order and have no reason.
 
 The daily search quota is counted in PostgreSQL and resets at midnight Pacific time, as YouTube's
 does. It covers the whole installation: about 95 new lessons a day. Identical searches reuse results
@@ -96,7 +100,12 @@ after the end of the video refuses the reply. Answers and tests then work from t
 from the video, which makes them cheap. An answer may only point to the video if there are notes.
 
 The options of each test question are shuffled by us, because models favour some positions. Marking is
-ordinary code. "What to work on next" is the list of lessons behind the wrong answers.
+ordinary code. A question is written for a level, and names its topic and the numbers of the note points
+that teach it. We copy those points into the question, so a result shows saved notes, never new text.
+The score by level and the weak points are then worked out without AI.
+
+The notes PDF is made with fpdf2 when it is asked for, in 0.1 to 0.5 seconds, and is not stored. Each
+script has a handwriting font in `backend/study/fonts`. Characters that no font holds are left out.
 
 ## Player
 

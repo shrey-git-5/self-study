@@ -4,7 +4,8 @@ A self-study portal with a Django backend and a React client. All application lo
 Python; the client is static files.
 
 Built so far: accounts and sign-in, learning goals, and AI-generated learning paths that can be
-reviewed, edited and scheduled. Videos, study tools and progress are not built yet.
+reviewed, edited and scheduled. Each lesson has YouTube videos, a summary, notes as a
+handwritten-style PDF, answers to questions, and a test that shows what to study next.
 
 ## Requirements
 

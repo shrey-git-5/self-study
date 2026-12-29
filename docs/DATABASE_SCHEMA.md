@@ -58,15 +58,15 @@ Path, module and lesson belong to one learner, so there is no separate enrolment
 
 | Table | Main columns | Rules |
 | --- | --- | --- |
-| `Video` | youtube_id, title, channel, description, published_on, seconds, language, fetched_at | YouTube ID unique. Details are renewed before they are 30 days old, and deleted when the video is gone |
+| `Video` | youtube_id, title, channel, description, published_on, seconds, language, view_count, subscriber_count, fetched_at | YouTube ID unique. Details are renewed before they are 30 days old, and deleted when the video is gone |
 | `LessonVideo` | lesson, video, position, why, is_chosen | Video unique in the lesson. At most one chosen |
 | `SearchQuota` | day, used | One row per Pacific day. Increased only while below the limit, in one statement |
-| `VideoNotes` | video, language, model, summary, key_points, sections, unclear | One per video and language, shared by all learners. JSON, validated before saving. Times in seconds |
+| `VideoNotes` | video, language, model, summary, summary_parts, sections, terms, key_points, unclear | One per video and language, shared by all learners. JSON, validated before saving. Times in seconds |
 | `OwnNote` | user, lesson, video, at_seconds, text | The learner's own words |
 | `Question` | user, lesson, video, text, answer, from_video, times | An unanswered question is replaced when the learner asks again |
-| `KnowledgeTest` | user, path, lesson, kind, questions, answers, correct_count, submitted_at | Kind is lesson, start or final; only a lesson test has a lesson (check constraint). Questions are JSON, because a test is always read and marked whole. Cannot change after submission |
+| `KnowledgeTest` | user, path, lesson, kind, video, questions, answers, correct_count, submitted_at | Kind is lesson, start or final; only a lesson test has a lesson (check constraint). Questions are JSON, because a test is always read and marked whole. Cannot change after submission |
 
-View counts are not stored. Search results are reused for 24 hours from the cache.
+View and subscriber counts are stored with a video and renewed with it, after 25 days. Search results are reused for 24 hours from the cache.
 
 ## Jobs and usage
 

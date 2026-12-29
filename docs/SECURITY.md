@@ -151,3 +151,5 @@ but not change it.
   real number of proxies, a proxy that overwrites `X-Forwarded-Proto`, and a Content Security
   Policy on the client's own files.
 - There is no account deletion or data export yet.
+- Pillow 13.0.0, which the PDF library installs, has a flaw in `ImageMath` (CVE-2026-137940) that can
+  crash a process. No fixed version existed on 29 December 2026. We never call it or open any image.
