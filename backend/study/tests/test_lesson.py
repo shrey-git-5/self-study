@@ -216,7 +216,8 @@ class TestNotes:
         send(client, "post", f"lessons/{lesson}/notes/")
         section = {"heading": "Old", "points": [{"text": "Old point", "at": 1, "source": "both"}]}
         VideoNotes.objects.update(summary_parts=[], terms=[], sections=[section])
-        assert study(client, lesson)["notes"]["outdated"] is True
+        old = study(client, lesson)["notes"]
+        assert (old["outdated"], old["sections"][0]["steps"]) == (True, [])
         assert client.get(f"/api/v1/lessons/{lesson}/notes.pdf").status_code == 200
         assert send(client, "post", f"lessons/{lesson}/notes/").status_code == 202
         assert study(client, lesson)["notes"]["outdated"] is False

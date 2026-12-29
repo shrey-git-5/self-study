@@ -31,6 +31,8 @@ class LessonVideoSerializer(serializers.ModelSerializer[LessonVideo]):
 
 
 class VideoNotesSerializer(serializers.ModelSerializer[VideoNotes]):
+    sections = serializers.SerializerMethodField()
+
     class Meta:
         model = VideoNotes
         fields: ClassVar[list[str]] = [
@@ -42,6 +44,10 @@ class VideoNotesSerializer(serializers.ModelSerializer[VideoNotes]):
             "unclear",
             "outdated",
         ]
+
+    def get_sections(self, notes: VideoNotes) -> list[dict[str, Any]]:
+        # Notes written before steps existed do not have them.
+        return [{"steps": [], **section} for section in notes.sections]
 
 
 class OwnNoteSerializer(serializers.ModelSerializer[OwnNote]):
