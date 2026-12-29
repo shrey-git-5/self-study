@@ -1,15 +1,16 @@
 # Test report
 
-Last updated 27 December 2026. Run in a Linux container against real PostgreSQL 18, Redis 8 and
+Last updated 29 December 2026. Run in a Linux container against real PostgreSQL 18, Redis 8 and
 Mailpit.
 
 | Check | Result |
 | --- | --- |
-| Backend tests (`make test`) | 163 passed |
+| Backend tests (`make test`) | 205 passed |
 | Browser tests (`make e2e`), Chromium | 25 passed |
 | Ruff, mypy strict, tsc, oxlint | No problems |
 | Migrations match models | Yes |
-| `pip-audit`, `npm audit` | No known vulnerabilities |
+| `npm audit` | No known vulnerabilities |
+| `pip-audit` | One in Pillow without a fixed version, in code we never reach. See SECURITY.md |
 
 ## Section 4 of the brief
 
@@ -69,6 +70,10 @@ Gemini and YouTube were replaced by the same local server, and YouTube's player 
 | Answers of a test stay on the server until it is submitted, and it is marked once | Backend tests |
 | Background is not sent, and paths go from basic to advanced | Backend tests on the request and on refused plans |
 | Videos, summary, note, question, test and result | One browser test through all of it |
+| Popular videos come first, and each teaches the lesson | Backend tests on the order, refused videos, third languages and channels |
+| Notes and questions are translated from English | Backend tests, including replies in the wrong language or with letters of another script |
+| The PDF has letters for all 16 languages | Backend test for each language |
+| Tests have three levels, and the result names weak topics with points from the saved notes | Backend tests and a browser test |
 | One learner cannot reach another's lesson, notes or tests | 15 method and address pairs |
 
 ## With the real services
@@ -87,6 +92,30 @@ for both, with Basic, Medium and Advanced and 9 lessons.
 
 A suggested video was also played inside a lesson page, in the Claude desktop app's browser. It
 started at the first press of play.
+
+### 29 December 2026
+
+The server alone, with the same keys, in a separate copy and database that were deleted afterwards.
+Lessons: RAG, linear regression, cooking (English) and stock orders (Hindi).
+
+| Step | Time | Cost at paid prices |
+| --- | --- | --- |
+| Videos for a lesson | 3 to 15 s | ₹0.10 to ₹0.58 |
+| Summary and notes, videos of 6 to 14 minutes | 14 to 31 s | ₹1.38 to ₹3.31 |
+| Test of 9 questions in English | 10 to 29 s | ₹0.43 to ₹1.10 |
+| Test of 9 questions in Hindi | 33 s | ₹1.25 |
+
+What it showed:
+
+- Asked to choose the best videos, the AI passed over well-known channels. It is now asked about each one.
+- Hindi written straight from a video was garbled, and a Hindi test ran out of room twice. Both are
+  now written in English and translated.
+- Gemini was overloaded several times, and three quick tries were not enough. There are now five over
+  about 80 seconds.
+- Questions can still be wrong. One linear regression question was poor, and one explanation about
+  stock orders named the wrong rule. Learners cannot report a question yet.
+- Text copied out of a Hindi PDF is unreliable, although the page looks right. The PDF's own labels
+  are in English in every language.
 
 ## Not tested
 
