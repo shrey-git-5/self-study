@@ -333,4 +333,6 @@ LOGGING = {
     "disable_existing_loggers": False,
     "handlers": {"console": {"class": "logging.StreamHandler"}},
     "root": {"handlers": ["console"], "level": "INFO"},
+    # It reports every step of every font that goes into a PDF.
+    "loggers": {"fontTools": {"level": "WARNING"}},
 }

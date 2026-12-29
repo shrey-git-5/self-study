@@ -17,7 +17,8 @@ from django.utils import timezone
 from videos.models import SearchQuota
 
 TIMEOUT_SECONDS = 15
-MAX_RESULTS = 25
+# The most that one search returns, for the same share of the daily limit.
+MAX_RESULTS = 50
 MAX_DETAILS = 50
 CACHE_SECONDS = 24 * 60 * 60
 # YouTube counts its days in this time zone.
@@ -43,6 +44,8 @@ class Details:
     published_on: date
     seconds: int
     language: str
+    view_count: int | None
+    subscriber_count: int | None
 
 
 def video_id_in(text: str) -> str | None:
@@ -92,17 +95,33 @@ def details(ids: list[str]) -> list[Details]:
     """Details in the order asked for, without videos that are gone, live or not embeddable."""
     if not ids:
         return []
-    body = _get("videos", part="snippet,contentDetails,status", id=",".join(ids[:MAX_DETAILS]))
-    found = {
-        item["id"]: _details(item)
+    body = _get(
+        "videos", part="snippet,contentDetails,status,statistics", id=",".join(ids[:MAX_DETAILS])
+    )
+    items = {
+        item["id"]: item
         for item in body.get("items", [])
         if item["status"].get("embeddable")
         and item["snippet"].get("liveBroadcastContent", "none") == "none"
     }
-    return [found[key] for key in ids if key in found]
+    subscribers = _subscribers({item["snippet"]["channelId"] for item in items.values()})
+    return [_details(items[key], subscribers) for key in ids if key in items]
 
 
-def _details(item: dict[str, Any]) -> Details:
+def _subscribers(channel_ids: set[str]) -> dict[str, int]:
+    """Subscribers of each channel that shows them."""
+    if not channel_ids:
+        return {}
+    body = _get("channels", part="statistics", id=",".join(sorted(channel_ids)))
+    return {
+        item["id"]: int(item["statistics"]["subscriberCount"])
+        for item in body.get("items", [])
+        if not item["statistics"].get("hiddenSubscriberCount")
+        and "subscriberCount" in item["statistics"]
+    }
+
+
+def _details(item: dict[str, Any], subscribers: dict[str, int]) -> Details:
     snippet = item["snippet"]
     return Details(
         youtube_id=item["id"],
@@ -112,6 +131,8 @@ def _details(item: dict[str, Any]) -> Details:
         published_on=date.fromisoformat(snippet["publishedAt"][:10]),
         seconds=_seconds(item["contentDetails"].get("duration", "")),
         language=snippet.get("defaultAudioLanguage", "")[:20],
+        view_count=int(views) if (views := item.get("statistics", {}).get("viewCount")) else None,
+        subscriber_count=subscribers.get(snippet["channelId"]),
     )
 
 

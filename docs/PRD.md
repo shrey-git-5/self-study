@@ -73,7 +73,7 @@ Each requirement has an identifier that tests and pull requests refer to.
 | VI-1 | Every video and playlist comes from a YouTube Data API response. The AI may choose among returned IDs and cannot supply one |
 | VI-2 | Each result shows its thumbnail, title, channel, duration, publication date, language where YouTube gives one, a YouTube link and the reason it was suggested |
 | VI-3 | A learner can search in their own words or paste a link. Filters and playlists are not built |
-| VI-4 | View count is not used to choose a video |
+| VI-4 | Only videos that teach the lesson are suggested. Among them, the most viewed and the ones from the biggest channels come first, in turn (changed on 29 December 2026). YouTube's own numbers are shown. No score is made from them |
 | VI-5 | A level shown on a video is labelled as this application's estimate |
 | VI-6 | Removed, private or non-embeddable videos are detected and a replacement is offered |
 
@@ -103,8 +103,9 @@ for a video that cannot be analysed. ST-5 and ST-6 are not built.
 
 ### Progress
 
-Built: completed lessons, the next lesson in order, and test results with the lessons to go over again.
-PR-2 is not built, because a test asks one or two questions on each lesson.
+Built: completed lessons, the next lesson in order, and test results with the score by level, the weak
+points of that test, and the notes to go over again. PR-2 is not built: a weak point in a result comes
+from one or two questions, so it says what to revise and is not a measure of ability.
 
 | ID | Requirement |
 | --- | --- |

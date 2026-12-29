@@ -1,6 +1,6 @@
 import json
 from collections.abc import Callable
-from datetime import timedelta
+from datetime import date, timedelta
 from typing import Any
 
 import pytest
@@ -11,11 +11,13 @@ from pytest_django import Settings
 from accounts.models import User
 from ai.models import AIUsage, GenerationJob
 from gemini_stub import NOTES, GeminiStub, answer, failure, quiz
-from learning.models import Lesson, Path
+from learning.models import Language, Lesson, Path
 from learning.tests.test_paths import create_path, send
+from study.handwriting import _Writer, pdf
 from study.models import KnowledgeTest, OwnNote, Question, VideoNotes
-from videos.finding import refresh_details
+from videos.finding import popular_first, refresh_details
 from videos.models import LessonVideo, Video
+from videos.youtube import Details
 
 pytestmark = pytest.mark.django_db
 
@@ -61,15 +63,32 @@ class TestVideos:
         send(client, "post", f"lessons/{lesson}/videos/")
         body = study(client, lesson)
         assert body["jobs"]["videos"]["status"] == "succeeded"
-        # The stub reverses the order. One video cannot be embedded, one is too short to teach and
+        # The second has more views. One video cannot be embedded, one is too short to teach and
         # one too long for a lesson.
         assert [item["video"]["youtube_id"] for item in body["videos"]] == [
             "testvideo02",
             "testvideo01",
         ]
         assert body["videos"][0]["why"] == "It covers the whole lesson."
-        assert body["videos"][0]["video"]["seconds"] == 18 * 60
+        first, second = (item["video"] for item in body["videos"])
+        assert (first["seconds"], first["view_count"]) == (18 * 60, 250_000)
+        # The first channel hides its number.
+        assert (first["subscriber_count"], second["subscriber_count"]) == (None, 48_000)
         assert gemini.searches == ["python variables and types for beginners"]
+
+    def test_views_and_subscribers_take_turns(self) -> None:
+        def video(name: str, views: int | None, subscribers: int | None) -> Details:
+            return Details(name, "", "", "", date(2026, 1, 1), 600, "", views, subscribers)
+
+        videos = [
+            video("small", 10, 10),
+            video("big channel", 20, 9_000_000),
+            video("hidden", None, None),
+            video("viral", 5_000_000, 100),
+            video("well known", 900_000, 1_000_000),
+        ]
+        ordered = [item.youtube_id for item in popular_first(videos)]
+        assert ordered == ["viral", "big channel", "well known", "small", "hidden"]
 
     def test_a_ranking_that_fails_keeps_the_order_of_youtube(
         self, client: Client, lesson: int, gemini: GeminiStub
@@ -180,6 +199,60 @@ class TestNotes:
         count = len(gemini.requests)
         assert send(client, "post", f"lessons/{lesson}/notes/").status_code == 200
         assert len(gemini.requests) == count
+
+    def test_the_summary_retells_the_video(self, client: Client, lesson: int) -> None:
+        with_video(client, lesson)
+        send(client, "post", f"lessons/{lesson}/notes/")
+        notes = study(client, lesson)["notes"]
+        assert [part["at"] for part in notes["summary_parts"]] == [30, 180]
+        assert notes["terms"][0]["term"] == "type"
+        assert len(notes["sections"][0]["steps"]) == 3
+        assert notes["outdated"] is False
+
+    def test_older_notes_can_be_written_again(
+        self, client: Client, lesson: int, gemini: GeminiStub
+    ) -> None:
+        with_video(client, lesson)
+        send(client, "post", f"lessons/{lesson}/notes/")
+        section = {"heading": "Old", "points": [{"text": "Old point", "at": 1, "source": "both"}]}
+        VideoNotes.objects.update(summary_parts=[], terms=[], sections=[section])
+        assert study(client, lesson)["notes"]["outdated"] is True
+        assert client.get(f"/api/v1/lessons/{lesson}/notes.pdf").status_code == 200
+        assert send(client, "post", f"lessons/{lesson}/notes/").status_code == 202
+        assert study(client, lesson)["notes"]["outdated"] is False
+        assert VideoNotes.objects.count() == 1
+
+    def test_the_notes_are_a_pdf(self, client: Client, lesson: int) -> None:
+        url = f"/api/v1/lessons/{lesson}/notes.pdf"
+        with_video(client, lesson)
+        assert client.get(url).status_code == 404
+        send(client, "post", f"lessons/{lesson}/notes/")
+        shown = client.get(url)
+        assert shown.content.startswith(b"%PDF")
+        assert shown["Content-Type"] == "application/pdf"
+        assert shown["Content-Disposition"] == 'inline; filename="variables-and-types-notes.pdf"'
+        assert client.get(url, {"download": "1"})["Content-Disposition"].startswith("attachment")
+
+    @pytest.mark.parametrize("language", Language.values)
+    def test_every_language_has_letters_for_the_pdf(self, language: str) -> None:
+        word = {
+            "hi": "व्यापार", "bn": "বাণিজ্য", "gu": "વેપાર", "kn": "ವ್ಯಾಪಾರ", "ml": "വ്യാപാരം",
+            "mr": "व्यापार", "pa": "ਵਪਾਰ", "ta": "வர்த்தகம்", "te": "వ్యాపారం", "ur": "تجارت",
+            "ar": "تجارة", "en": "trade",
+            "fr": "œuvre", "de": "Straße", "pt": "ação", "es": "año",
+        }[language]  # fmt: skip
+        text = f"{word} ₹200 → π 🚀"
+        point: dict[str, Any] = {"text": text * 40, "at": 5, "source": "both"}
+        notes = VideoNotes(
+            video=Video(youtube_id="testvideo01", title=text, channel=text, seconds=60),
+            language=language,
+            key_points=[point],
+            terms=[{"term": word, "meaning": text, "at": 5}],
+            sections=[{"heading": text, "points": [point] * 9, "steps": [text * 9] * 3}],
+        )
+        writer = _Writer(language, text)
+        assert writer._clean(text) == f"{word} ₹200 → π"
+        assert pdf(notes, text, {(text, point["text"])}).startswith(b"%PDF")
 
     def test_times_after_the_end_are_refused(
         self, client: Client, lesson: int, gemini: GeminiStub
@@ -295,21 +368,71 @@ class TestTests:
         url = f"tests/{test['id']}/"
         body = client.get(f"/api/v1/{url}").json()
         assert body["job"]["status"] == "succeeded"
-        assert [set(question) for question in body["questions"]] == [{"prompt", "options"}] * 5
+        assert [set(question) for question in body["questions"]] == [
+            {"prompt", "options", "level"}
+        ] * 9
 
         answers: list[int | None] = [
             question["options"].index("int") for question in body["questions"]
         ]
-        assert send(client, "post", f"{url}answers/", {"answers": answers[:4]}).status_code == 400
+        assert send(client, "post", f"{url}answers/", {"answers": answers[:8]}).status_code == 400
         answers[1] = None
         result = send(client, "post", f"{url}answers/", {"answers": answers}).json()
-        assert result["correct_count"] == 4
+        assert result["correct_count"] == 8
         assert result["questions"][1]["explanation"]
         assert result["questions"][1]["lesson_id"] == lesson
         # A second try does not change the result.
-        again = send(client, "post", f"{url}answers/", {"answers": [0] * 5}).json()
+        again = send(client, "post", f"{url}answers/", {"answers": [0] * 9}).json()
         assert again["answers"] == answers
-        assert client.get("/api/v1/tests/").json()["results"][0]["correct_count"] == 4
+        assert client.get("/api/v1/tests/").json()["results"][0]["correct_count"] == 8
+
+    def test_the_result_shows_what_to_study(self, client: Client, lesson: int) -> None:
+        with_video(client, lesson)
+        send(client, "post", f"lessons/{lesson}/notes/")
+        test = send(client, "post", f"lessons/{lesson}/test/").json()
+        url = f"tests/{test['id']}/"
+        questions = client.get(f"/api/v1/{url}").json()["questions"]
+        assert [item["level"] for item in questions] == (
+            ["basic"] * 3 + ["medium"] * 3 + ["advanced"] * 3
+        )
+        assert client.get(f"/api/v1/{url}notes.pdf").status_code == 404
+        # Two of the advanced ones are wrong, and one medium.
+        answers: list[int | None] = [item["options"].index("int") for item in questions]
+        answers[5] = answers[6] = answers[8] = None
+        result = send(client, "post", f"{url}answers/", {"answers": answers}).json()["result"]
+        assert (result["correct"], result["total"]) == (6, 9)
+        assert [(item["level"], item["correct"]) for item in result["levels"]] == [
+            ("basic", 3),
+            ("medium", 2),
+            ("advanced", 1),
+        ]
+        medium, advanced = result["weak_points"]
+        assert (medium["questions"], advanced["questions"]) == ([5], [6, 8])
+        assert advanced["topic"] == "Whole numbers, advanced"
+        assert advanced["study"] == "Go over what type() returns."
+        assert advanced["notes"] == [
+            {"heading": "Names and values", "text": "type(x) shows the kind of value.", "at": 182}
+        ]
+        assert (result["youtube_id"], result["has_notes_pdf"]) == ("testvideo02", True)
+        plain = client.get(f"/api/v1/lessons/{lesson}/notes.pdf").content
+        highlighted = client.get(f"/api/v1/{url}notes.pdf")
+        assert highlighted.status_code == 200
+        assert len(highlighted.content) > len(plain)
+
+    def test_results_from_before_levels_still_open(self, client: Client, lesson: int) -> None:
+        test = send(client, "post", f"lessons/{lesson}/test/").json()
+        saved = KnowledgeTest.objects.get()
+        new = ("level", "topic", "study", "notes")
+        saved.questions = [
+            {key: value for key, value in item.items() if key not in new}
+            for item in saved.questions
+        ]
+        saved.save()
+        url = f"tests/{test['id']}/answers/"
+        result = send(client, "post", url, {"answers": [None] * 9}).json()["result"]
+        assert result["levels"] == []
+        assert [point["topic"] for point in result["weak_points"]] == ["Variables and types"]
+        assert (result["weak_points"][0]["study"], result["has_notes_pdf"]) == ("", False)
 
     def test_the_final_test_is_compared_with_the_first(
         self, client: Client, path: dict[str, Any], gemini: GeminiStub
@@ -320,11 +443,11 @@ class TestTests:
             result: dict[str, Any] = send(client, "post", url, {"answers": answers}).json()
             return result
 
-        assert take("start", [None] * 10)["starting_test"] is None
-        final = take("final", [None] * 10)
+        assert take("start", [None] * 12)["starting_test"] is None
+        final = take("final", [None] * 12)
         assert final["starting_test"]["correct_count"] == 0
         sent = json.loads(gemini.requests[-1]["contents"][0]["parts"][0]["text"])
-        assert len(sent["already_asked"]) == 10
+        assert len(sent["already_asked"]) == 12
         assert [item["level"] for item in sent["lessons"]] == [
             "Basic",
             "Basic",
@@ -339,13 +462,19 @@ class TestTests:
         assert send(client, "post", f"lessons/{lesson}/test/").json()["id"] == first["id"]
         assert len(gemini.requests) == 1
 
-    @pytest.mark.parametrize("problem", ["count", "same options", "unknown lesson"])
+    @pytest.mark.parametrize(
+        "problem", ["count", "level", "same options", "unknown lesson", "unknown note"]
+    )
     def test_a_faulty_test_is_never_saved(
         self, client: Client, lesson: int, gemini: GeminiStub, problem: str
     ) -> None:
-        questions = quiz(5, 1)
+        questions = quiz(3, 1)
         if problem == "count":
             questions.pop()
+        elif problem == "level":
+            questions[0]["level"] = "advanced"
+        elif problem == "unknown note":
+            questions[0]["notes"] = [1]
         elif problem == "same options":
             questions[0]["options"][1] = "INT"
         else:
@@ -376,7 +505,9 @@ def test_another_learner_cannot_reach_a_lesson(
         ("post", f"lessons/{lesson}/test/"),
         ("delete", f"own-notes/{note}/"),
         ("post", f"paths/{path['id']}/tests/"),
+        ("get", f"lessons/{lesson}/notes.pdf"),
         ("get", f"tests/{test}/"),
+        ("get", f"tests/{test}/notes.pdf"),
         ("post", f"tests/{test}/answers/"),
     ]
     lists = [("get", "notes/"), ("get", "tests/")]

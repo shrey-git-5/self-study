@@ -21,6 +21,9 @@ class Video(models.Model):
     seconds = models.PositiveIntegerField()
     # As YouTube reports it. Many videos do not say.
     language = models.CharField(max_length=20, blank=True)
+    # YouTube's own numbers. A channel can hide its subscribers.
+    view_count = models.PositiveBigIntegerField(null=True)
+    subscriber_count = models.PositiveBigIntegerField(null=True)
     fetched_at = models.DateTimeField(db_index=True)
 
     def __str__(self) -> str:
@@ -32,7 +35,7 @@ class Video(models.Model):
 
 
 class LessonVideo(models.Model):
-    """A video suggested for a lesson, or added by the learner. The best fit comes first."""
+    """A video suggested for a lesson, or added by the learner, in the order to show."""
 
     lesson = models.ForeignKey(Lesson, on_delete=models.CASCADE, related_name="videos")
     video = models.ForeignKey(Video, on_delete=models.CASCADE, related_name="+")
