@@ -186,9 +186,9 @@ export function VideoChoice({ study, reload, onChosen }: Props) {
           <div className="flex flex-wrap items-center gap-x-5 text-base text-muted">
             {rows.some(({ why }) => why) && (
               <p>
-                Among videos that teach this lesson, the most viewed and those of the biggest
-                channels come first. AI judged from titles and descriptions what they teach. It has
-                not watched them.
+                First a video on the whole lesson, where there is one. Then the most viewed, and
+                those of the biggest channels. AI judged what they teach from titles and
+                descriptions. It has not watched them.
               </p>
             )}
             <Button variant="text" className="text-base" onClick={() => void finding.run()}>

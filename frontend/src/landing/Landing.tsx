@@ -23,11 +23,11 @@ const SECTIONS = [
 const LESSON = [
   {
     title: "Videos from YouTube",
-    detail: "Up to five for each lesson, best fit first, with the reason. You can also search or paste a link.",
+    detail: "Up to five that teach each lesson, starting with popular ones, with the reason. You can also search or paste a link.",
   },
   {
     title: "A summary and notes",
-    detail: "Written from what the video says and shows. Click a time to go to that moment.",
+    detail: "A summary of the whole video, and handwritten-style notes to keep as a PDF.",
   },
   {
     title: "Someone to ask",
@@ -35,7 +35,7 @@ const LESSON = [
   },
   {
     title: "Tests that show what to go over again",
-    detail: "Five questions after a lesson. A bigger test before the path and at its end.",
+    detail: "Basic, medium and advanced questions, then your score, your weak points and what to study.",
   },
 ];
 
