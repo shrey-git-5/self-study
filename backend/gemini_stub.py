@@ -243,11 +243,11 @@ class _Handler(BaseHTTPRequestHandler):
         text = next(part["text"] for part in body["contents"][0]["parts"] if "text" in part)
         asked, _ = json.JSONDecoder().raw_decode(text)
         if "candidates" in asked:
-            picks = [
-                {"id": video["id"], "why": "It covers the whole lesson."}
+            videos = [
+                {"id": video["id"], "teaches": True, "why": "It covers the whole lesson."}
                 for video in reversed(asked["candidates"])
             ]
-            return answer({"picks": picks[:5]})
+            return answer({"videos": videos})
         if "video_length" in asked:
             return answer(NOTES)
         if "translate_to" in asked:

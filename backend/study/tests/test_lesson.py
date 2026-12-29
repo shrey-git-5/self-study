@@ -15,7 +15,7 @@ from learning.models import Goal, Language, Lesson, Path
 from learning.tests.test_paths import create_path, send
 from study.handwriting import _Writer, pdf
 from study.models import KnowledgeTest, OwnNote, Question, VideoNotes
-from videos.finding import popular_first, refresh_details
+from videos.finding import _understood, popular_first, refresh_details
 from videos.models import LessonVideo, Video
 from videos.youtube import Details
 
@@ -93,11 +93,37 @@ class TestVideos:
     def test_a_ranking_that_fails_keeps_the_order_of_youtube(
         self, client: Client, lesson: int, gemini: GeminiStub
     ) -> None:
-        gemini.replies = [answer({"picks": [{"id": "invented", "why": "It does not exist."}]})] * 2
+        gemini.replies = [answer({"videos": [{"id": "invented", "teaches": True}]})] * 2
         send(client, "post", f"lessons/{lesson}/videos/")
         videos = study(client, lesson)["videos"]
         assert [item["video"]["youtube_id"] for item in videos] == ["testvideo01", "testvideo02"]
         assert {item["why"] for item in videos} == {""}
+
+    def test_only_videos_that_teach_the_lesson_are_shown(
+        self, client: Client, lesson: int, gemini: GeminiStub
+    ) -> None:
+        verdicts = [{"id": "testvideo02", "teaches": False}, {"id": "testvideo01", "teaches": True}]
+        gemini.replies = [answer({"videos": verdicts})]
+        send(client, "post", f"lessons/{lesson}/videos/")
+        videos = study(client, lesson)["videos"]
+        assert [item["video"]["youtube_id"] for item in videos] == ["testvideo01"]
+
+    @pytest.mark.parametrize(
+        ("spoken", "language", "understood"),
+        [
+            ("te", "en", False),
+            ("en-GB", "en", True),
+            ("", "en", True),
+            ("hi", "hi", True),
+            ("en", "hi", True),
+            ("te", "hi", False),
+        ],
+    )
+    def test_videos_in_a_third_language_are_left_out(
+        self, spoken: str, language: str, understood: bool
+    ) -> None:
+        video = Details("a", "", "", "", date(2026, 1, 1), 600, spoken, 1, 1)
+        assert _understood(video, language) is understood
 
     @pytest.mark.parametrize(
         ("reason", "code"),
@@ -447,6 +473,20 @@ class TestTests:
         highlighted = client.get(f"/api/v1/{url}notes.pdf")
         assert highlighted.status_code == 200
         assert len(highlighted.content) > len(plain)
+
+    def test_questions_are_translated_from_english(
+        self, client: Client, lesson: int, gemini: GeminiStub
+    ) -> None:
+        Goal.objects.update(language=Language.HINDI)
+        send(client, "post", f"lessons/{lesson}/test/")
+        assert len(gemini.requests) == 2
+        first, *others = KnowledgeTest.objects.get().questions
+        assert first["topic"] == f"{HINDI}: Whole numbers, basic"
+        assert {question["topic"] for question in others[:2]} == {first["topic"]}
+        assert first["options"][first["correct"]] == f"{HINDI}: int"
+        assert [first["level"], *(question["level"] for question in others)] == [
+            level for level in ("basic", "medium", "advanced") for _ in range(3)
+        ]
 
     def test_results_from_before_levels_still_open(self, client: Client, lesson: int) -> None:
         test = send(client, "post", f"lessons/{lesson}/test/").json()

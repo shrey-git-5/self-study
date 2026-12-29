@@ -78,15 +78,16 @@ together exceed the limit.
 ## Finding videos
 
 1. Opening a lesson for the first time starts one search. The AI wrote the query with the path.
-2. `search.list` returns results that can be embedded; `videos.list` adds their length, language and views, and
-   `channels.list` the subscribers of their channels.
-   Those under 3 minutes or over an hour are left out of suggestions.
+2. `search.list` returns results that can be embedded; `videos.list` adds their length, language and
+   views, and `channels.list` the subscribers of their channels. Those under 3 minutes, over an hour,
+   or in a language that is neither the learner's nor English are left out of suggestions.
 3. We put them in order: the most viewed, then the one from the biggest channel among the rest, and so
    on in turn. The two numbers are never combined, because YouTube's policy (III.E.4.h) forbids new
    metrics made from its data.
-4. The AI goes through them in that order and returns up to ten that teach the lesson, by ID, with a
-   reason. The first five are shown. It sees titles, channels and descriptions only, and the page says
-   so. Other IDs are refused, and it is not told the numbers.
+4. The AI says of each one whether it teaches the lesson, with a reason. The first five that do are
+   shown. Asked for the best ones instead, it passed over well-known channels. It sees titles,
+   channels and descriptions only, and the page says so. Other IDs are refused, and it is not told
+   the numbers.
 5. If the AI fails, results keep YouTube's order and have no reason.
 
 The daily search quota is counted in PostgreSQL and resets at midnight Pacific time, as YouTube's
@@ -104,7 +105,8 @@ after the end of the video refuses the reply. Answers and tests then work from t
 from the video, which makes them cheap. An answer may only point to the video if there are notes.
 
 The options of each test question are shuffled by us, because models favour some positions. Marking is
-ordinary code. A question is written for a level, and names its topic and the numbers of the note points
+ordinary code. Questions are written in
+English and translated like the notes. Each has a level, and names its topic and the numbers of the note points
 that teach it. We copy those points into the question, so a result shows saved notes, never new text.
 The score by level and the weak points are then worked out without AI.
 
