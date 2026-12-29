@@ -4,6 +4,7 @@ from django.conf import settings
 from django.db import models
 from django.db.models import Q
 
+from learning.languages import in_script
 from learning.models import Language, Lesson, Path
 from videos.models import Video
 
@@ -38,7 +39,8 @@ class VideoNotes(models.Model):
 
     @property
     def outdated(self) -> bool:
-        return not self.summary_parts
+        """Written before the summary retold the video, or not in the language it should be."""
+        return not (self.summary_parts and in_script(self.summary, self.language))
 
 
 class OwnNote(models.Model):

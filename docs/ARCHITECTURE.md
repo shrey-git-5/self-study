@@ -81,11 +81,12 @@ together exceed the limit.
 2. `search.list` returns results that can be embedded; `videos.list` adds their length, language and views, and
    `channels.list` the subscribers of their channels.
    Those under 3 minutes or over an hour are left out of suggestions.
-3. The AI returns up to twelve that teach the lesson, by ID, with a reason. It sees titles, channels
-   and descriptions only, and the page says so. Other IDs are refused. It is not told the numbers.
-4. Five of those are kept: the most viewed, then the one from the biggest channel among the rest, and
-   so on in turn. The two numbers are never combined, because YouTube's policy (III.E.4.h) forbids new
+3. We put them in order: the most viewed, then the one from the biggest channel among the rest, and so
+   on in turn. The two numbers are never combined, because YouTube's policy (III.E.4.h) forbids new
    metrics made from its data.
+4. The AI goes through them in that order and returns up to ten that teach the lesson, by ID, with a
+   reason. The first five are shown. It sees titles, channels and descriptions only, and the page says
+   so. Other IDs are refused, and it is not told the numbers.
 5. If the AI fails, results keep YouTube's order and have no reason.
 
 The daily search quota is counted in PostgreSQL and resets at midnight Pacific time, as YouTube's
@@ -95,6 +96,9 @@ for 24 hours. Details are renewed or deleted within 30 days, as YouTube's policy
 ## Notes, questions and tests
 
 Gemini watches the chosen video through its public link and writes a summary and notes with times.
+They are written in English and then translated, because the model garbled Hindi when it had to watch
+and write it at once. Times and order are copied by us, not translated, and a translation in the wrong
+script is refused. The English notes are kept, so every other language costs one short text request.
 Times are asked for as minutes:seconds, which models get right far more often than seconds, and one
 after the end of the video refuses the reply. Answers and tests then work from the saved notes, not
 from the video, which makes them cheap. An answer may only point to the video if there are notes.

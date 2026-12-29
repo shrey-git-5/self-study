@@ -156,6 +156,10 @@ NOTES: dict[str, Any] = {
 }
 
 
+# Stands for a translation, which must be mostly in the letters of its language.
+HINDI = "यह वाक्य हिन्दी में अनुवाद किया हुआ है और काफ़ी लंबा है"
+
+
 def quiz(per_level: int, lessons: int, has_notes: bool = False) -> list[dict[str, Any]]:
     return [
         {
@@ -244,8 +248,14 @@ class _Handler(BaseHTTPRequestHandler):
                 for video in reversed(asked["candidates"])
             ]
             return answer({"picks": picks[:5]})
-        if "write_in" in asked:
+        if "video_length" in asked:
             return answer(NOTES)
+        if "translate_to" in asked:
+            lines = [
+                {"number": line["number"], "text": f"{HINDI}: {line['text']}"}
+                for line in asked["lines"]
+            ]
+            return answer({"lines": lines})
         if "question" in asked:
             has_notes = asked["video_notes"] is not None
             return answer(

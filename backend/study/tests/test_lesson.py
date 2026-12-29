@@ -10,7 +10,7 @@ from pytest_django import Settings
 
 from accounts.models import User
 from ai.models import AIUsage, GenerationJob
-from gemini_stub import NOTES, GeminiStub, answer, failure, quiz
+from gemini_stub import HINDI, NOTES, GeminiStub, answer, failure, quiz
 from learning.models import Goal, Language, Lesson, Path
 from learning.tests.test_paths import create_path, send
 from study.handwriting import _Writer, pdf
@@ -255,17 +255,33 @@ class TestNotes:
         assert writer._clean(text) == f"{word} ₹200 → π"
         assert pdf(notes, text, {(text, point["text"])}).startswith(b"%PDF")
 
-    def test_notes_in_another_language_are_refused(
+    def test_notes_are_translated_from_the_english_ones(
         self, client: Client, lesson: int, gemini: GeminiStub
     ) -> None:
         with_video(client, lesson)
         Goal.objects.update(language=Language.HINDI)
+        # Not a translation.
+        same = {"lines": [{"number": number, "text": "Still English"} for number in range(1, 16)]}
+        gemini.replies = [answer(NOTES), answer(same), answer(same)]
         send(client, "post", f"lessons/{lesson}/notes/")
         assert study(client, lesson)["jobs"]["notes"]["error_code"] == "invalid_output"
-        part = {"heading": "नाम", "text": "x = 5 लिखने से x नाम 5 को मिलता है।", "at": "0:30"}
-        gemini.replies = [answer({**NOTES, "summary_parts": [part]})]
+        assert study(client, lesson)["notes"] is None
+
+        # The video is not watched again.
+        gemini.requests.clear()
         send(client, "post", f"lessons/{lesson}/notes/")
-        assert study(client, lesson)["notes"]["summary_parts"][0]["heading"] == "नाम"
+        assert len(gemini.requests) == 1
+        assert "fileData" not in json.dumps(gemini.requests)
+        notes = study(client, lesson)["notes"]
+        assert notes["summary"] == f"{HINDI}: {NOTES['summary']}"
+        assert notes["terms"][0]["term"].endswith(": type")
+        assert notes["sections"][0]["steps"][2].endswith(": Write the value")
+        assert notes["sections"][0]["points"][1] == {
+            "text": f"{HINDI}: type(x) shows the kind of value.",
+            "at": 182,
+            "source": "shown",
+        }
+        assert notes["outdated"] is False
 
     def test_times_after_the_end_are_refused(
         self, client: Client, lesson: int, gemini: GeminiStub
